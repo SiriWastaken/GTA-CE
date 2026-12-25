@@ -28,13 +28,14 @@ int main(void)
     render_init();
 
     clock_t last = clock(), pending = 0;
-    bool use = false; /* kept until a step has seen it */
+    bool use = false, punch = false; /* kept until a step has seen them */
     while (true) {
         controls_t controls = input_poll();
         if (controls.quit) {
             break;
         }
         use |= controls.use;
+        punch |= controls.punch;
 
         clock_t now = clock();
         pending += now - last;
@@ -44,7 +45,8 @@ int main(void)
         }
         for (uint8_t i = 0; i < MAX_STEPS && pending >= STEP_TICKS; i++) {
             controls.use = use;
-            use = false;
+            controls.punch = punch;
+            use = punch = false;
             game_step(&controls);
             pending -= STEP_TICKS;
         }
