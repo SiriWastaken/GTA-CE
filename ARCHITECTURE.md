@@ -280,3 +280,28 @@ or on exit, never during play.
 Archiving can make the OS ask to garbage-collect, which needs the normal 16-bit
 screen mode and moves variables. `ti_SetGCBehavior` will call `gfx_End` before and
 `gfx_Begin` after, then `storage` looks up every AppVar pointer again.
+
+### 3.14 Proposed interfaces
+
+These are for review and do not exist yet.
+
+```c
+/* storage */
+bool           storage_open(void);              /* false: missing or wrong version */
+bool           storage_read_chunk(uint8_t id, uint8_t dst[256]);
+
+/* world */
+void           world_set_center(uint8_t cx, uint8_t cy);
+uint8_t        world_tile(unsigned tx, unsigned ty);
+uint8_t        world_tile_flags(uint8_t tile);
+
+/* input */
+void           input_poll(void);
+bool           input_held(action_t action);
+bool           input_pressed(action_t action);
+
+/* render */
+void           render_init(void);
+void           render_frame(void);
+void           render_shutdown(void);
+```
