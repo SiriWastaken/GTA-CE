@@ -77,23 +77,27 @@ letter has not been checked, and parallel flash is untested.
 
 ```text
 main ── input
-  ├──── game ──── player, vehicle, npc, mission
-  │                 └──── world ──── storage
-  ├──── render ──── world and game (read only), storage
-  └──── save ────── world, game, storage
+  ├──── game ──── player ── traffic ── npc ── vehicle ── world ── storage
+  └──── render ── sprites, and all of the above (read only)
 ```
 
-| Module | Purpose | May include |
-|---|---|---|
-| `input` | Turns key state into game actions | `keypadc` |
-| `storage` | Finds, validates and reads AppVars | `fileioc` |
-| `world` | Chunk pool, tile lookup, collision queries, persistent changes | `storage` |
-| `game` | Entity pools and fixed-step update | `world` |
-| `render` | Camera, tiles, sprites, HUD | `graphx`, `storage`, read-only game and world state |
-| `save` | Writes and restores persistent state | `storage`, `world`, `game` |
+| Module | Purpose |
+|---|---|
+| `input` | Turns key state into game actions |
+| `storage` | Finds, validates and reads the map AppVars |
+| `world` | Chunk pool, tile lookup, collision with tiles |
+| `vehicle` | Car pool, handling, collision of cars |
+| `npc` | Pool of people and their states |
+| `traffic` | Drives the cars that have a driver, parks new ones |
+| `spawn` | Picks places just off screen; decides what is on screen or too far away |
+| `player` | Walking, driving, punching |
+| `game` | Runs one step of everything, in order |
+| `sprites` | Makes the car and shirt colours at startup |
+| `render` | Camera, tiles, sprites, HUD |
 
-Only `render` includes `graphx.h`. Simulation logic can then be compiled and
-tested on the host through a small header that supplies the 24-bit type names.
+Only `render` includes `graphx.h` functions, and only `input` includes `keypadc.h`. The
+rest can be compiled and tested on the host. `traffic` also reads the player's
+position, to stop for them.
 
 ### 3.2 Ownership and state
 
@@ -102,8 +106,8 @@ tested on the host through a small header that supplies the 24-bit type names.
 - Static storage is preferred over one large context struct. The eZ80's indexed
   addressing only reaches 128 bytes either side of the pointer, so a large struct
   needs extra arithmetic for most fields.
-- Entities refer to each other by an 8-bit slot index plus an 8-bit generation, so
-  a reference to a recycled slot is detected.
+- The only lasting reference between entities is `player.vehicle`, a slot number. That
+  slot cannot be recycled while its driver is the player.
 - There is no `malloc` or `free` in our code. Pools are sized at link time, and the
   linker rejects a build that exceeds the BSS region.
 - The stack is about 4 KB. No local array may exceed 64 bytes.
@@ -112,7 +116,7 @@ tested on the host through a small header that supplies the 24-bit type names.
 
 World positions are signed 24-bit integers in 1/256 pixel.
 
-- The proposed world is 4,096 pixels wide, which is 2^20 units. The type holds up
+- The world is 4,096 pixels wide, which is 2^20 units. The type holds up
   to 2^23, leaving room for a world eight times wider.
 - 24 bits is the CPU's native width; 16-bit and 32-bit values are slower.
 - Multiplying two such values overflows. Only small factors, such as a speed and a
@@ -127,10 +131,9 @@ World positions are signed 24-bit integers in 1/256 pixel.
 | First full world | 16×16 chunks, 65,536 bytes of tiles |
 | Chunk ID | One byte, `cy << 4 \| cx` |
 
-Collision and surface type come from a 256-byte table indexed by tile number, with
-flags such as solid, road and water. This keeps a chunk at one byte per tile. The
-trade-off is that a solid and a walkable version of the same picture need two tile
-numbers. Tile 255 is reserved because `graphx` treats it as blank.
+Tile numbers are ordered so that everything from water up is solid, which makes the
+collision test one comparison. Each road lane has its own tile number that gives its
+direction, so traffic needs no separate road map.
 
 16×16-tile chunks are small enough to load in one step and large enough that a
 224-pixel-high view never spans more than two vertically. Smaller 8×8 chunks would
