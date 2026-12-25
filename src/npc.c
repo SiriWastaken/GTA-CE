@@ -73,3 +73,53 @@ uint8_t npc_knock(int x, int y, uint8_t range)
     }
     return hit;
 }
+
+static uint8_t tile_ahead(const npc_t *n, uint8_t direction)
+{
+    static const int8_t step_x[4] = { 0, TILE_SIZE, 0, -TILE_SIZE };
+    static const int8_t step_y[4] = { -TILE_SIZE, 0, TILE_SIZE, 0 };
+    int x = n->x / UNITS_PER_PIXEL + step_x[direction];
+    int y = n->y / UNITS_PER_PIXEL + step_y[direction];
+
+    /* Treat a car in the way like a wall. */
+    if (vehicle_near(x * UNITS_PER_PIXEL, y * UNITS_PER_PIXEL, 14, VEHICLE_NONE) != VEHICLE_NONE) {
+        return TILE_WATER;
+    }
+    return world_tile_at(x, y);
+}
+
+static bool can_enter(const npc_t *n, uint8_t direction, bool anywhere)
+{
+    uint8_t tile = tile_ahead(n, direction);
+
+    if (anywhere) {
+        return !tile_solid(tile);
+    }
+    return tile == TILE_PAVEMENT || tile == TILE_CROSSING_V || tile == TILE_CROSSING_H;
+}
+
+/* Picks where to go from the middle of a tile. False if boxed in. */
+static bool choose_direction(npc_t *n)
+{
+    bool fleeing = n->state == NPC_FLEE;
+    uint8_t random = spawn_random();
+
+    /* Someone fleeing goes straight on. A walker now and then turns off. */
+    bool keep = fleeing || random & 0x70;
+    if (keep && can_enter(n, n->direction, fleeing)) {
+        return true;
+    }
+    uint8_t side = random & 1 ? 1 : 3;
+    uint8_t options[4] = { side, side ^ 2, 0, 2 };
+    /* A walker who ended up off the pavement may cross anything to leave. */
+    for (uint8_t anywhere = fleeing; anywhere < 2; anywhere++) {
+        for (uint8_t i = 0; i < 4; i++) {
+            uint8_t direction = (n->direction + options[i]) & 3;
+            if (can_enter(n, direction, anywhere)) {
+                n->direction = direction;
+                return true;
+            }
+        }
+    }
+    return false;
+}
