@@ -5,10 +5,11 @@
 #include <string.h>
 
 #include "../src/render.c"
+#include "../src/game.h"
 #include "../src/storage.h"
 
 uint8_t screen[GFX_LCD_HEIGHT][GFX_LCD_WIDTH];
-static int player_pixels;
+static int sprite_pixels;
 
 /* What src/tile_row.S does, in C. The real one is tested by tools/emu. */
 static void tile_part(uint8_t *dst, uint8_t tile, int skip, int first, int lines)
@@ -33,22 +34,39 @@ void tile_right_part(uint8_t *dst, uint8_t tile, uint8_t width, uint8_t first, u
     tile_part(dst, tile, TILE_SIZE - width, first, lines);
 }
 
-void gfx_TransparentSprite(const gfx_sprite_t *s, int x, int y)
+void gfx_RLETSprite(const gfx_rletsprite_t *s, int x, int y)
 {
-    for (int i = 0; i < s->width * s->height; i++) {
-        if (s->data[i] != COLOR_CLEAR) {
-            screen[y + i / s->width][x + i % s->width] = s->data[i];
-            player_pixels++;
+    const uint8_t *in = s->data;
+
+    for (int row = 0; row < s->height; row++) {
+        int col = 0;
+        while (true) {
+            col += *in++;
+            if (col == s->width) {
+                break;
+            }
+            for (int run = *in++; run; run--, col++, in++) {
+                if (y + row >= 0 && y + row < VIEW_HEIGHT && x + col >= 0 && x + col < VIEW_WIDTH) {
+                    screen[y + row][x + col] = *in;
+                    sprite_pixels++;
+                }
+            }
+            assert(col <= s->width);
+            if (col == s->width) {
+                break;
+            }
         }
     }
 }
 
 /* Checks the picture for a camera position, with the player in the middle. */
-static void check_view(int camera_x, int camera_y)
+static void check_view(int left, int top)
 {
+    camera_x = left;
+    camera_y = top;
     world_center((camera_x + VIEW_WIDTH / 2) * UNITS_PER_PIXEL,
                  (camera_y + VIEW_HEIGHT / 2) * UNITS_PER_PIXEL);
-    draw_tiles(camera_x, camera_y);
+    draw_tiles();
     for (int y = 0; y < VIEW_HEIGHT; y++) {
         for (int x = 0; x < VIEW_WIDTH; x++) {
             int mx = camera_x + x, my = camera_y + y;
@@ -64,12 +82,13 @@ static void check_view(int camera_x, int camera_y)
 int main(int argc, char **argv)
 {
     assert(storage_open());
-    world_init();
-    player_init();
-    world_center(player_get()->x, player_get()->y);
+    game_init();
     render_init();
-    render_frame();
-    assert(player_pixels > 40);
+    for (int i = 0; i < 300; i++) {
+        game_step(&(controls_t){ 0 });
+    }
+    render_frame(0);
+    assert(sprite_pixels > 40);
 
     if (argc > 1) {
         FILE *f = fopen(argv[1], "wb");
