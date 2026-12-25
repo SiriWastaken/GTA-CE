@@ -343,3 +343,22 @@ GTA-CE/
 ├── tests/                host tests for world and game logic
 └── tools/                environment check, map converter
 ```
+
+## 5. Other decisions
+
+### Program, not flash application
+
+The toolchain can also build a flash application (`.8ek`), whose code runs from the
+archive and leaves more RAM free. We start with a normal program (`.8xp`) because
+that is the toolchain's default path and is simple to transfer. Reconsider if the
+program image passes 48 KB. Signing, installation on current OS versions and code
+speed on older parallel-flash units would all need checking first.
+
+### C first, assembly by exception
+
+Assembly is allowed only for a loop that profiling identifies, with the C version
+kept for comparison and testing.
+
+### No scripting VM
+
+Missions start as constant C tables. MiniJVM-CE stays a separate project.
