@@ -115,3 +115,33 @@ static bool hit_other(uint8_t index, int x, int y)
     other->vy += v->vy / 2;
     return true;
 }
+
+static void bounce(vehicle_t *v)
+{
+    v->vx = -v->vx / 4;
+    v->vy = -v->vy / 4;
+    v->speed = -v->speed / 4;
+}
+
+static void move(uint8_t index)
+{
+    vehicle_t *v = &vehicles[index];
+    int x = v->x + v->vx, y = v->y + v->vy;
+
+    if (hit_other(index, x, y)) {
+        bounce(v);
+    } else if (fits(x, y, v->angle)) {
+        v->x = x;
+        v->y = y;
+    } else if (abs(v->vy) > abs(v->vx) && fits(v->x, y, v->angle)) {
+        v->y = y; /* scraping along a wall */
+        v->vx = 0;
+        v->speed -= v->speed / 16;
+    } else if (abs(v->vx) > abs(v->vy) && fits(x, v->y, v->angle)) {
+        v->x = x;
+        v->vy = 0;
+        v->speed -= v->speed / 16;
+    } else {
+        bounce(v);
+    }
+}
