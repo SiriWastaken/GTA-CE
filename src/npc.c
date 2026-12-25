@@ -11,12 +11,14 @@
 #define WALK 256 /* 1/256 pixel per step; TILE_UNITS must be a multiple */
 #define FLEE_STEPS 75
 #define DOWN_STEPS 120
-#define SPARE 4 /* slots kept for drivers thrown out of their cars */
+#define DEAD_STEPS 150
+#define SPARE 10 /* slots kept for police, missions and thrown out drivers */
 
 static npc_t npcs[NPC_COUNT];
+static int goal_x, goal_y;
 static uint8_t turn; /* counts steps, to spread work over several of them */
 
-const npc_t *npc_get(uint8_t index)
+npc_t *npc_get(uint8_t index)
 {
     return &npcs[index];
 }
@@ -30,7 +32,7 @@ static bool within(const npc_t *n, int x, int y, uint8_t range)
 bool npc_near(int x, int y, uint8_t range)
 {
     for (uint8_t i = 0; i < NPC_COUNT; i++) {
-        if (npcs[i].state != NPC_FREE && within(&npcs[i], x, y, range)) {
+        if (npcs[i].state != NPC_FREE && npcs[i].state != NPC_DEAD && within(&npcs[i], x, y, range)) {
             return true;
         }
     }
@@ -54,25 +56,39 @@ void npc_scare(int x, int y, uint8_t range)
 {
     for (uint8_t i = 0; i < NPC_COUNT; i++) {
         npc_t *n = &npcs[i];
-        if ((n->state == NPC_WALK || n->state == NPC_WAIT) && within(n, x, y, range)) {
+        if ((n->state == NPC_WALK || n->state == NPC_WAIT) && n->look != LOOK_POLICE &&
+            within(n, x, y, range)) {
             flee(n, x, y);
         }
     }
 }
 
-uint8_t npc_knock(int x, int y, uint8_t range)
+npc_hits_t npc_hit(int x, int y, uint8_t range, bool kill)
 {
-    uint8_t hit = 0;
+    npc_hits_t hits = { 0 };
 
     for (uint8_t i = 0; i < NPC_COUNT; i++) {
         npc_t *n = &npcs[i];
-        if (n->state != NPC_FREE && n->state != NPC_DOWN && within(n, x, y, range)) {
-            n->state = NPC_DOWN;
-            n->timer = DOWN_STEPS;
-            hit++;
+        if (n->state == NPC_FREE || n->state == NPC_DEAD || (n->state == NPC_DOWN && !kill) ||
+            !within(n, x, y, range)) {
+            continue;
         }
+        n->state = kill ? NPC_DEAD : NPC_DOWN;
+        n->timer = kill ? DEAD_STEPS : DOWN_STEPS;
+        if (n->look == LOOK_POLICE) {
+            hits.police++;
+        } else {
+            hits.people++;
+        }
+        hits.special |= n->special;
     }
-    return hit;
+    return hits;
+}
+
+void npc_set_goal(int x, int y)
+{
+    goal_x = x;
+    goal_y = y;
 }
 
 static uint8_t tile_ahead(const npc_t *n, uint8_t direction)
@@ -99,9 +115,38 @@ static bool can_enter(const npc_t *n, uint8_t direction, bool anywhere)
     return tile == TILE_PAVEMENT || tile == TILE_CROSSING_V || tile == TILE_CROSSING_H;
 }
 
+/* Picks the open way that gets closest to the goal. */
+static bool chase_direction(npc_t *n)
+{
+    int dx = goal_x - n->x, dy = goal_y - n->y;
+    uint8_t sideways = dx > 0 ? 1 : 3, along = dy > 0 ? 2 : 0;
+    bool wide = abs(dx) > abs(dy);
+    uint8_t best = wide ? sideways : along, second = wide ? along : sideways;
+    uint8_t options[4] = { best, second, second ^ 2, best ^ 2 };
+    uint8_t back = n->direction ^ 2;
+
+    if (abs(dx) < TILE_UNITS / 2 && abs(dy) < TILE_UNITS / 2) {
+        return false;
+    }
+    /* Turning back is the last choice, or walls make people go to and fro. It
+     * is fine if the goal is straight behind. */
+    bool behind = best == back && (wide ? abs(dy) : abs(dx)) < TILE_UNITS;
+    for (uint8_t i = 0; i < 4; i++) {
+        if ((options[i] != back || behind) && can_enter(n, options[i], true)) {
+            n->direction = options[i];
+            return true;
+        }
+    }
+    n->direction = back;
+    return can_enter(n, back, true);
+}
+
 /* Picks where to go from the middle of a tile. False if boxed in. */
 static bool choose_direction(npc_t *n)
 {
+    if (n->state == NPC_CHASE) {
+        return chase_direction(n);
+    }
     bool fleeing = n->state == NPC_FLEE;
     uint8_t random = spawn_random();
 
@@ -131,9 +176,11 @@ static void walk(npc_t *n)
 
     if (centered) {
         if (!choose_direction(n) || (n->state == NPC_WALK && spawn_random() < 4)) {
-            n->state = NPC_WAIT;
-            n->timer = 30 + spawn_random() % 64;
             n->stride = 0;
+            if (n->state != NPC_CHASE) {
+                n->state = NPC_WAIT;
+                n->timer = 30 + spawn_random() % 64;
+            }
             return;
         }
     }
@@ -161,6 +208,12 @@ static void step(npc_t *n)
                 n->state = NPC_WALK;
             }
             break;
+        case NPC_CHASE: /* a bit slower than the player */
+            walk(n);
+            if (turn & 1) {
+                walk(n);
+            }
+            break;
         case NPC_WAIT:
             if (!--n->timer) {
                 n->state = NPC_WALK;
@@ -168,8 +221,13 @@ static void step(npc_t *n)
             break;
         case NPC_DOWN:
             if (!--n->timer) {
-                n->state = NPC_FLEE;
+                n->state = n->look == LOOK_POLICE ? NPC_WALK : NPC_FLEE;
                 n->timer = FLEE_STEPS;
+            }
+            break;
+        case NPC_DEAD:
+            if (!--n->timer) {
+                n->state = NPC_FREE;
             }
             break;
     }
@@ -200,17 +258,27 @@ static void try_spawn(void)
     }
 }
 
-void npc_eject(int x, int y)
+npc_t *npc_spawn(int x, int y, uint8_t look)
 {
     /* Walking works from tile centres. */
     x = x / TILE_UNITS * TILE_UNITS + TILE_UNITS / 2;
     y = y / TILE_UNITS * TILE_UNITS + TILE_UNITS / 2;
-    if (!tile_solid(world_tile_at(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL))) {
-        npc_t *n = add(x, y, NPC_COUNT);
-        if (n) {
-            n->state = NPC_FLEE;
-            n->timer = FLEE_STEPS;
-        }
+    npc_t *n = add(x, y, NPC_COUNT);
+    if (n) {
+        n->look = look;
+    }
+    return n;
+}
+
+void npc_eject(int x, int y)
+{
+    if (tile_solid(world_tile_at(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL))) {
+        return;
+    }
+    npc_t *n = npc_spawn(x, y, LOOK_CIVILIAN + spawn_random() % (LOOK_POLICE - LOOK_CIVILIAN));
+    if (n) {
+        n->state = NPC_FLEE;
+        n->timer = FLEE_STEPS;
     }
 }
 
@@ -233,11 +301,13 @@ void npc_step(void)
             continue;
         }
         /* People out of sight take turns, a quarter of them each step. */
-        if (((i ^ turn) & 3) && !spawn_on_screen(n->x, n->y)) {
+        if (n->state != NPC_CHASE && ((i ^ turn) & 3) && !spawn_on_screen(n->x, n->y)) {
             continue;
         }
         if (spawn_too_far(n->x, n->y)) {
-            n->state = NPC_FREE;
+            if (!n->special) {
+                n->state = NPC_FREE;
+            }
             continue;
         }
         step(n);
