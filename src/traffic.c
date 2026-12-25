@@ -1,5 +1,7 @@
 #include "traffic.h"
 
+#include <stdlib.h>
+
 #include "config.h"
 #include "npc.h"
 #include "player.h"
@@ -74,6 +76,60 @@ static void choose_lane(vehicle_t *v)
     }
 }
 
+static bool must_wait(uint8_t index)
+{
+    vehicle_t *v = vehicle_get(index);
+    int x = v->x + lane_x[v->lane] * LOOK_AHEAD * UNITS_PER_PIXEL;
+    int y = v->y + lane_y[v->lane] * LOOK_AHEAD * UNITS_PER_PIXEL;
+
+    const player_t *player = player_get();
+    if (player->vehicle == VEHICLE_NONE &&
+        abs(player->x - x) < 12 * UNITS_PER_PIXEL && abs(player->y - y) < 12 * UNITS_PER_PIXEL) {
+        return true;
+    }
+    if (npc_near(x, y, 12)) {
+        return true;
+    }
+    uint8_t other = vehicle_near(x, y, 15, index);
+    if (other == VEHICLE_NONE) {
+        return false;
+    }
+    /* Two cars can end up waiting for each other, so patience runs out. */
+    return vehicle_get(other)->driver != DRIVER_TRAFFIC || v->waiting < PATIENCE;
+}
+
+static void drive(uint8_t index)
+{
+    vehicle_t *v = vehicle_get(index);
+
+    /* Looking around is the slow part, so each car does it every fourth step. */
+    if (((index ^ turn) & 3) == 0) {
+        if (must_wait(index)) {
+            v->speed = 0;
+        } else {
+            v->speed = CRUISE;
+            v->waiting = 0;
+        }
+    }
+    if (!v->speed) {
+        if (v->waiting < 255) {
+            v->waiting++;
+        }
+        return;
+    }
+
+    if (v->x % TILE_UNITS == TILE_UNITS / 2 && v->y % TILE_UNITS == TILE_UNITS / 2) {
+        choose_lane(v);
+    }
+    v->vx = lane_x[v->lane] * CRUISE;
+    v->vy = lane_y[v->lane] * CRUISE;
+    v->x += v->vx;
+    v->y += v->vy;
+
+    int8_t difference = v->lane * 64 - v->angle;
+    v->angle += difference > 12 ? 12 : difference < -12 ? -12 : difference;
+}
+
 static void try_spawn(void)
 {
     int x, y;
@@ -89,6 +145,10 @@ static void try_spawn(void)
         if (vehicle_near(x, y, 15, VEHICLE_NONE) == VEHICLE_NONE) {
             vehicle_spawn(x, y, spawn_random() & 128, spawn_random() % VEHICLE_KINDS, DRIVER_NONE);
         }
+    } else if (is_lane(tile) && count(DRIVER_TRAFFIC) < MAX_DRIVING &&
+               vehicle_near(x, y, ROOM, VEHICLE_NONE) == VEHICLE_NONE) {
+        vehicle_spawn(x, y, (tile - TILE_ROAD_UP) * 64, spawn_random() % VEHICLE_KINDS,
+                      DRIVER_TRAFFIC);
     }
 }
 
@@ -103,10 +163,16 @@ void traffic_init(void)
 
 void traffic_step(void)
 {
+    turn++;
     for (uint8_t i = 0; i < VEHICLE_COUNT; i++) {
         vehicle_t *v = vehicle_get(i);
-        if (v->driver != DRIVER_FREE && v->driver != DRIVER_PLAYER && spawn_too_far(v->x, v->y)) {
+        if (v->driver == DRIVER_FREE || v->driver == DRIVER_PLAYER) {
+            continue;
+        }
+        if (spawn_too_far(v->x, v->y)) {
             v->driver = DRIVER_FREE;
+        } else if (v->driver == DRIVER_TRAFFIC) {
+            drive(i);
         }
     }
     try_spawn();
