@@ -22,3 +22,31 @@ void player_init(void)
 {
     player = (player_t){ .x = SPAWN_X, .y = SPAWN_Y, .heading = 4 };
 }
+
+static bool blocked(int x, int y)
+{
+    return world_blocked(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL, HALF_SIZE);
+}
+
+void player_step(int dx, int dy)
+{
+    static const uint8_t headings[3][3] = { { 7, 0, 1 }, { 6, 0, 2 }, { 5, 4, 3 } };
+
+    if (!dx && !dy) {
+        player.stride = 0;
+        return;
+    }
+    player.heading = headings[dy + 1][dx + 1];
+    player.stride++;
+
+    /* One axis at a time, so walking into a wall at an angle slides along it. */
+    int speed = dx && dy ? WALK_DIAGONAL : WALK;
+    int x = player.x + dx * speed;
+    int y = player.y + dy * speed;
+    if (!blocked(x, player.y)) {
+        player.x = x;
+    }
+    if (!blocked(player.x, y)) {
+        player.y = y;
+    }
+}
