@@ -362,3 +362,15 @@ kept for comparison and testing.
 ### No scripting VM
 
 Missions start as constant C tables. MiniJVM-CE stays a separate project.
+
+## 6. Testing
+
+| Level | Covers | Needs |
+|---|---|---|
+| Host tests | Chunk slots, tile lookup, collision, fixed-point limits | clang, available now |
+| Build check | Program image and BSS size against the budget | Toolchain, available now |
+| Emulator | Scripted keys and screen CRCs with `cemu-autotester` | A ROM |
+| Calculator | Real speed, both flash types, long sessions | Hardware |
+
+A feature is called working only after it has run in the emulator or on a
+calculator. Frame-rate claims need a real calculator.
