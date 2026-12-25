@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "../src/render.c"
+#include "../src/storage.h"
 
 uint8_t screen[GFX_LCD_HEIGHT][GFX_LCD_WIDTH];
 static int player_pixels;
@@ -42,15 +43,17 @@ void gfx_TransparentSprite(const gfx_sprite_t *s, int x, int y)
     }
 }
 
+/* Checks the picture for a camera position, with the player in the middle. */
 static void check_view(int camera_x, int camera_y)
 {
+    world_center((camera_x + VIEW_WIDTH / 2) * UNITS_PER_PIXEL,
+                 (camera_y + VIEW_HEIGHT / 2) * UNITS_PER_PIXEL);
     draw_tiles(camera_x, camera_y);
     for (int y = 0; y < VIEW_HEIGHT; y++) {
         for (int x = 0; x < VIEW_WIDTH; x++) {
             int mx = camera_x + x, my = camera_y + y;
-            int tile = world_map()[my / TILE_SIZE * MAP_WIDTH + mx / TILE_SIZE];
             assert(screen[y][x] ==
-                   tileset_data[tile * 256 + my % TILE_SIZE * TILE_SIZE + mx % TILE_SIZE]);
+                   tileset_data[world_tile_at(mx, my) * 256 + my % TILE_SIZE * TILE_SIZE + mx % TILE_SIZE]);
         }
     }
     for (int x = 0; x < TILE_SIZE; x++) {
@@ -60,7 +63,10 @@ static void check_view(int camera_x, int camera_y)
 
 int main(int argc, char **argv)
 {
+    assert(storage_open());
+    world_init();
     player_init();
+    world_center(player_get()->x, player_get()->y);
     render_init();
     render_frame();
     assert(player_pixels > 40);
@@ -79,24 +85,21 @@ int main(int argc, char **argv)
         fclose(f);
     }
 
-    /* Rows and columns are independent, so every x is tried with a few y
-     * and every y with a few x, instead of all 55,000 pairs. */
-    int max_x = MAP_WIDTH_PIXELS - VIEW_WIDTH, max_y = MAP_HEIGHT_PIXELS - VIEW_HEIGHT;
-    for (int x = 0; x <= max_x; x++) {
-        check_view(x, 0);
-        check_view(x, 7);
-        check_view(x, max_y);
+    /* Along both axes over a chunk border, then diagonally over the world. */
+    int max_x = WORLD_PIXELS - VIEW_WIDTH, max_y = WORLD_PIXELS - VIEW_HEIGHT;
+    for (int i = 0; i < 300; i++) {
+        check_view(1500 + i, 1007);
+        check_view(1507, 1000 + i);
     }
-    for (int y = 0; y <= max_y; y++) {
-        check_view(0, y);
-        check_view(7, y);
-        check_view(max_x, y);
+    for (int i = 0; i < 1000; i++) {
+        check_view(max_x * i / 999, max_y * i / 999);
+        check_view(max_x * i / 999, max_y - max_y * i / 999);
     }
 
     /* The camera stops at the edges and never leaves the map. */
-    assert(camera_axis(0, 320, 512) == 0);
-    assert(camera_axis(256 * UNITS_PER_PIXEL, 320, 512) == 96);
-    assert(camera_axis(511 * UNITS_PER_PIXEL, 320, 512) == 192);
+    assert(camera_axis(0, 320) == 0);
+    assert(camera_axis(2000 * UNITS_PER_PIXEL, 320) == 1840);
+    assert(camera_axis(4095 * UNITS_PER_PIXEL, 320) == 4096 - 320);
     puts("render ok");
     return 0;
 }
