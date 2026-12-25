@@ -1,5 +1,8 @@
 #include "sprites.h"
 
+#include <stdbool.h>
+#include <stddef.h>
+
 #include "gfx/gfx.h"
 #include "vehicle.h"
 
