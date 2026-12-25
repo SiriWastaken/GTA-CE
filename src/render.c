@@ -1,23 +1,31 @@
 #include "render.h"
 
 #include <graphx.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
+#include "angle.h"
+#include "colors.h"
 #include "config.h"
+#include "crates.h"
+#include "game.h"
 #include "gfx/gfx.h"
+#include "gfx/places.h"
+#include "hud.h"
+#include "mission.h"
 #include "npc.h"
 #include "player.h"
+#include "shots.h"
+#include "spawn.h"
 #include "sprites.h"
 #include "tile_row.h"
 #include "vehicle.h"
+#include "wanted.h"
 #include "world.h"
 
 #define VIEW_WIDTH GFX_LCD_WIDTH
-#define VIEW_HEIGHT 224
-#define HUD_HEIGHT (GFX_LCD_HEIGHT - VIEW_HEIGHT)
-
-enum { COLOR_BLACK = 1, COLOR_WHITE }; /* fixed in convimg.yaml */
+#define CRATE_SIZE 12
 
 _Static_assert(sizeof tileset_data == TILE_COUNT * TILE_SIZE * TILE_SIZE, "tileset.png does not match world.h");
 
@@ -25,22 +33,12 @@ _Static_assert(sizeof tileset_data == TILE_COUNT * TILE_SIZE * TILE_SIZE, "tiles
 #define VIEW_COLUMNS (VIEW_WIDTH / TILE_SIZE + 1)
 #define VIEW_ROWS (VIEW_HEIGHT / TILE_SIZE + 1)
 
-#define STAT_FRAMES 16
-
 /* Tile numbers for the part of the world on screen. The chunk pool is not in
  * reading order, so tile_row cannot use it directly. */
 static uint8_t view[VIEW_ROWS][VIEW_COLUMNS];
 static int view_x, view_y; /* top left tile, or -1 if out of date */
 
-/* Totals over the last STAT_FRAMES frames, in clock ticks. */
-static struct {
-    uint8_t frames;
-    clock_t since, simulation, draw;
-} stats;
-
 static int camera_x, camera_y; /* top left pixel of the screen in the world */
-
-static uint8_t hud_dirty; /* buffers whose HUD is out of date */
 
 void render_init(void)
 {
@@ -51,9 +49,13 @@ void render_init(void)
     gfx_SetTextFGColor(COLOR_WHITE);
     gfx_SetDrawBuffer();
 
+    render_reset();
+}
+
+void render_reset(void)
+{
     view_x = view_y = -1;
-    hud_dirty = 2;
-    stats.since = clock();
+    hud_init();
 }
 
 void render_shutdown(void)
@@ -138,7 +140,7 @@ static void draw_people(bool down)
 {
     for (uint8_t i = 0; i < NPC_COUNT; i++) {
         const npc_t *n = npc_get(i);
-        if (n->state == NPC_FREE || (n->state == NPC_DOWN) != down) {
+        if (n->state == NPC_FREE || (n->state == NPC_DOWN || n->state == NPC_DEAD) != down) {
             continue;
         }
         const gfx_rletsprite_t *sprite =
@@ -152,61 +154,111 @@ static void draw_player(void)
 {
     const player_t *player = player_get();
 
-    if (player->vehicle == VEHICLE_NONE) {
+    if (game_state() != GAME_PLAY) {
+        draw_centered(sprite_person_down(LOOK_PLAYER), player->x, player->y, PERSON_SIZE);
+    } else if (player->vehicle == VEHICLE_NONE) {
         uint8_t frame = player->punch ? 1 : walk_frame(player->stride);
         draw_centered(sprite_person(LOOK_PLAYER, player->heading, frame), player->x, player->y, PERSON_SIZE);
     }
 }
 
-/* Prints ticks / STAT_FRAMES as milliseconds with one decimal. */
-static void print_ms(clock_t ticks)
+static void draw_crates(void)
 {
-    unsigned tenths = ticks * 10000 / CLOCKS_PER_SEC / STAT_FRAMES;
-    gfx_PrintUInt(tenths / 10, 1);
-    gfx_PrintChar('.');
-    gfx_PrintUInt(tenths % 10, 1);
+    for (uint8_t i = 0; i < CRATES; i++) {
+        const crate_place_t *place = &crate_places[i];
+        if (crate_present(i)) {
+            draw_centered(crate_tiles[place->kind], TILE_CENTER(place->x), TILE_CENTER(place->y),
+                          CRATE_SIZE);
+        }
+    }
 }
 
-/* The HUD changes rarely, so it is redrawn only when dirty. */
-static void draw_hud(void)
+/* A square of colour centred on a world position */
+static void draw_dot(int x, int y, uint8_t size, uint8_t color)
 {
-    static clock_t shown_simulation, shown_draw;
-    static unsigned shown_fps;
-    static uint8_t shown_vehicle = VEHICLE_NONE;
+    gfx_SetColor(color);
+    gfx_FillRectangle(x / UNITS_PER_PIXEL - camera_x - size / 2,
+                      y / UNITS_PER_PIXEL - camera_y - size / 2, size, size);
+}
 
-    if (stats.frames == STAT_FRAMES) {
-        clock_t now = clock();
-        shown_fps = STAT_FRAMES * CLOCKS_PER_SEC / (now - stats.since);
-        shown_simulation = stats.simulation;
-        shown_draw = stats.draw;
-        stats.frames = 0;
-        stats.simulation = stats.draw = 0;
-        stats.since = now;
-        hud_dirty = 2;
+static void draw_shots(void)
+{
+    for (uint8_t i = 0; i < SHOT_COUNT; i++) {
+        const shot_t *s = shot_get(i);
+        if (!s->life) {
+            continue;
+        }
+        switch (s->weapon) {
+            case FLAME: draw_dot(s->x, s->y, 3 + (14 - s->life) / 2, s->life & 1 ? COLOR_ORANGE : COLOR_YELLOW); break;
+            case ROCKET: draw_dot(s->x, s->y, 4, COLOR_ORANGE); break;
+            default: draw_dot(s->x, s->y, 2, COLOR_WHITE); break;
+        }
     }
-    if (player_get()->vehicle != shown_vehicle) {
-        shown_vehicle = player_get()->vehicle;
-        hud_dirty = 2;
+}
+
+static void draw_circle(int x, int y, uint8_t radius, uint8_t color)
+{
+    gfx_SetColor(color);
+    gfx_FillCircle(x / UNITS_PER_PIXEL - camera_x, y / UNITS_PER_PIXEL - camera_y, radius);
+}
+
+static void draw_blasts(void)
+{
+    for (uint8_t i = 0; i < BLAST_COUNT; i++) {
+        const blast_t *b = blast_get(i);
+        if (b->life && spawn_on_screen(b->x, b->y)) {
+            uint8_t age = BLAST_STEPS - b->life;
+            draw_circle(b->x, b->y, 8 + age * 2, b->life < 4 ? COLOR_GREY : COLOR_ORANGE);
+            if (b->life > 5) {
+                draw_circle(b->x, b->y, 4 + age, COLOR_YELLOW);
+            }
+        }
     }
-    if (!hud_dirty) {
+}
+
+/* Fire on broken cars, lights on police cars and a warning on armed bombs */
+static void draw_car_lights(void)
+{
+    static uint8_t frame;
+    bool alarm = wanted_level();
+
+    frame++;
+    for (uint8_t i = 0; i < VEHICLE_COUNT; i++) {
+        const vehicle_t *v = vehicle_get(i);
+        if (v->driver == DRIVER_FREE || !spawn_on_screen(v->x, v->y)) {
+            continue;
+        }
+        if (v->damage >= BROKEN) {
+            draw_circle(v->x, v->y, 4 + (frame & 3), frame & 4 ? COLOR_ORANGE : COLOR_YELLOW);
+        } else if (v->fuse) {
+            draw_dot(v->x, v->y, 4, frame & 4 ? COLOR_RED : COLOR_WHITE);
+        } else if (v->driver == DRIVER_POLICE && alarm) {
+            draw_dot(v->x, v->y, 4, frame & 4 ? COLOR_RED : COLOR_BLUE);
+        }
+    }
+}
+
+/* An arrow next to the player, or a mark on the goal once it is close */
+static void draw_goal(void)
+{
+    const player_t *player = player_get();
+    int x, y;
+
+    if (!mission_goal(&x, &y)) {
         return;
     }
-    hud_dirty--;
-
-    gfx_SetColor(COLOR_BLACK);
-    gfx_FillRectangle_NoClip(0, VIEW_HEIGHT, VIEW_WIDTH, HUD_HEIGHT);
-    gfx_PrintStringXY("SIM ", 4, VIEW_HEIGHT + 4);
-    print_ms(shown_simulation);
-    gfx_PrintString("  DRAW ");
-    print_ms(shown_draw);
-    gfx_PrintString("  FPS ");
-    gfx_PrintUInt(shown_fps, 1);
-
-    uint8_t vehicle = player_get()->vehicle;
-    if (vehicle != VEHICLE_NONE) {
-        const char *name = vehicle_name(vehicle_get(vehicle)->kind);
-        gfx_PrintStringXY(name, VIEW_WIDTH - 4 - gfx_GetStringWidth(name), VIEW_HEIGHT + 4);
+    gfx_SetColor(mission_running() ? COLOR_YELLOW : COLOR_WHITE);
+    int dx = (x - player->x) / UNITS_PER_PIXEL, dy = (y - player->y) / UNITS_PER_PIXEL;
+    if (abs(dx) < 60 && abs(dy) < 60) {
+        gfx_Rectangle(x / UNITS_PER_PIXEL - camera_x - 11, y / UNITS_PER_PIXEL - camera_y - 11, 22, 22);
+        return;
     }
+    uint8_t angle = angle_to(dx, dy);
+    int center_x = player->x / UNITS_PER_PIXEL - camera_x;
+    int center_y = player->y / UNITS_PER_PIXEL - camera_y;
+    gfx_FillTriangle(center_x + angle_x(angle) * 36 / 128, center_y + angle_y(angle) * 36 / 128,
+                     center_x + angle_x(angle + 10) * 26 / 128, center_y + angle_y(angle + 10) * 26 / 128,
+                     center_x + angle_x(angle - 10) * 26 / 128, center_y + angle_y(angle - 10) * 26 / 128);
 }
 
 void render_frame(clock_t simulation)
@@ -220,12 +272,16 @@ void render_frame(clock_t simulation)
     clock_t start = clock();
     draw_tiles();
     draw_people(true); /* on the ground, so under everything else */
+    draw_crates();
     draw_people(false);
     draw_player();
+    draw_shots();
     draw_cars();
-    draw_hud();
-    stats.draw += clock() - start;
-    stats.simulation += simulation;
-    stats.frames++;
+    draw_car_lights();
+    draw_blasts();
+    draw_goal();
+    hud_draw_messages();
+    hud_draw();
+    hud_count_frame(simulation, clock() - start);
     gfx_SwapDraw();
 }
