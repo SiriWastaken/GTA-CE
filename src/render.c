@@ -118,11 +118,13 @@ static void draw_tiles(void)
 /* Draws a sprite centred on a world position, if any of it is on screen. */
 static void draw_centered(const gfx_rletsprite_t *sprite, int x, int y, uint8_t size)
 {
-    int left = x / UNITS_PER_PIXEL - camera_x - size / 2;
-    int top = y / UNITS_PER_PIXEL - camera_y - size / 2;
+    int left = x - camera_x * UNITS_PER_PIXEL, top = y - camera_y * UNITS_PER_PIXEL;
+    int margin = size * (UNITS_PER_PIXEL / 2);
 
-    if (left > -size && left < VIEW_WIDTH && top > -size && top < VIEW_HEIGHT) {
-        gfx_RLETSprite(sprite, left, top);
+    /* Dividing is slow, so only do it for what can be seen. */
+    if (left > -margin && left < VIEW_WIDTH * UNITS_PER_PIXEL + margin && top > -margin &&
+        top < VIEW_HEIGHT * UNITS_PER_PIXEL + margin) {
+        gfx_RLETSprite(sprite, (left - margin) / UNITS_PER_PIXEL, (top - margin) / UNITS_PER_PIXEL);
     }
 }
 
@@ -166,7 +168,9 @@ static void draw_crates(void)
 {
     for (uint8_t i = 0; i < CRATES; i++) {
         const crate_place_t *place = &crate_places[i];
-        if (crate_present(i)) {
+        /* Unsigned, so tiles before the view count as far away. */
+        if ((uint8_t)(place->x - view_x) < VIEW_COLUMNS &&
+            (uint8_t)(place->y - view_y) < VIEW_ROWS && crate_present(i)) {
             draw_centered(crate_tiles[place->kind], TILE_CENTER(place->x), TILE_CENTER(place->y),
                           CRATE_SIZE);
         }
