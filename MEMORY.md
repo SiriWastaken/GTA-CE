@@ -1,8 +1,22 @@
 # GTA-CE memory budget
 
-Phase 0 proposal. "Measured" figures come from building a throwaway probe with
+This is the budget for the full game. "Measured" figures come from building a throwaway probe with
 toolchain v15.0. It declared the pools below and linked `graphx`, `keypadc` and
 `fileioc`. It was compiled but not run.
+
+## Phase 1 so far
+
+Measured from the built program, not counting libraries:
+
+| Item | Bytes |
+|---|---|
+| Program image | 18,835 of 49,152 |
+| of which tiles, player and map | 32 × 258, 24 × 258 and 1,024 |
+| BSS | 51 of 60,690 |
+
+The art and map are linked into the program for now. The image runs from RAM, so
+tile drawing speed should match the planned BSS copy. They move to AppVars in
+Phase 2.
 
 ## Memory map
 
@@ -84,8 +98,8 @@ Tested by building deliberately oversized programs:
 - **BSS over the limit fails the build.** The linker reported an overflow of 1,310
   bytes for a 62,000-byte array.
 - **An oversized program image does not fail.** A 70 KB image built successfully,
-  and `convbin` split it into two extra AppVars. Phase 1 needs its own check that
-  stops the build above 49,152 bytes.
+  and `convbin` split it into two extra AppVars. `tools/check-size.sh` runs on every
+  `make` and stops the build above 49,152 bytes. Tested with a 50,378-byte image.
 
 Rules:
 
