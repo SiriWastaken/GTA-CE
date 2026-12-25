@@ -105,3 +105,13 @@ on the host with ordinary clang.
 - There is no `malloc` or `free` in our code. Pools are sized at link time, and the
   linker rejects a build that exceeds the BSS region.
 - The stack is about 4 KB. No local array may exceed 64 bytes.
+
+### 3.3 Coordinates
+
+World positions are signed 24-bit integers in 1/256 pixel.
+
+- The proposed world is 4,096 pixels wide, which is 2^20 units. The type holds up
+  to 2^23, leaving room for a world eight times wider.
+- 24 bits is the CPU's native width; 16-bit and 32-bit values are slower.
+- Multiplying two such values overflows. Only small factors, such as a speed and a
+  sine table entry, may be multiplied, and the code must state their range.
