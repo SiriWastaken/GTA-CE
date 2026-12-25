@@ -92,3 +92,16 @@ main ── input
 
 Only `render` includes `graphx.h`. Simulation code can then be compiled and tested
 on the host with ordinary clang.
+
+### 3.2 Ownership and state
+
+- Each module owns its pools as `static` data in one `.c` file. Other modules use
+  functions, never `extern` variables.
+- Static storage is preferred over one large context struct. The eZ80's indexed
+  addressing only reaches 128 bytes either side of the pointer, so a large struct
+  needs extra arithmetic for most fields.
+- Entities refer to each other by an 8-bit slot index plus an 8-bit generation, so
+  a reference to a recycled slot is detected.
+- There is no `malloc` or `free` in our code. Pools are sized at link time, and the
+  linker rejects a build that exceeds the BSS region.
+- The stack is about 4 KB. No local array may exceed 64 bytes.
