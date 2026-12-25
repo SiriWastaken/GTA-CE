@@ -1,6 +1,8 @@
 # GTA-CE architecture
 
-Phase 0 proposal. Everything under "Design" is planned, not implemented.
+The design was approved on 2026-12-25. Phase 1 (walking, camera, tile collision) is
+built but not yet run on a calculator. Chunks, AppVars, vehicles, NPCs, missions and
+saves are still plans.
 
 Figures carry one of three labels:
 
