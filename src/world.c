@@ -69,3 +69,27 @@ bool world_blocked(int x, int y, uint8_t half)
     return tile_solid(world_tile_at(left, top)) || tile_solid(world_tile_at(right, top)) ||
            tile_solid(world_tile_at(left, bottom)) || tile_solid(world_tile_at(right, bottom));
 }
+
+void world_copy_row(uint8_t tile_x, uint8_t tile_y, uint8_t count, uint8_t *dst)
+{
+    uint8_t cx = tile_x / CHUNK_TILES, cy = tile_y / CHUNK_TILES;
+    uint8_t from = tile_x % CHUNK_TILES;
+    uint8_t row = tile_y % CHUNK_TILES * CHUNK_TILES;
+
+    while (count) {
+        uint8_t n = CHUNK_TILES - from;
+        if (n > count) {
+            n = count;
+        }
+        uint8_t slot = SLOT(cx, cy);
+        if (cx < WORLD_CHUNKS && chunk_ids[slot] == CHUNK_ID(cx, cy)) {
+            memcpy(dst, &chunks[slot][row + from], n);
+        } else {
+            memset(dst, TILE_WATER, n);
+        }
+        dst += n;
+        count -= n;
+        from = 0;
+        cx++;
+    }
+}
