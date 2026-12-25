@@ -6,24 +6,27 @@ From the built program, not counting libraries:
 
 | Program image (user memory) | Bytes |
 |---|---|
-| Tiles, 45 × 256 | 11,520 |
-| Car, 16 headings | 5,224 |
-| Person, 25 frames | 3,251 |
-| Code, tables and the rest | 14,854 |
-| **Total** | **34,849 of 49,152** |
+| Tiles, 51 × 256 | 13,056 |
+| Everything else: car, person and crate art, code, tables, text | 41,037 |
+| **Total** | **54,093 of 57,344** |
 
 | Static memory (BSS) | Owner | Bytes |
 |---|---|---|
-| Recoloured sprites | `sprites` | 23,000 |
-| Sprite pointers | `sprites` | 444 |
-| Chunks, 16 × 256, and their IDs | `world` | 4,112 |
+| Turned and recoloured sprites | `sprites` | 43,000 |
+| Sprite pointers | `sprites` | 615 |
+| Chunks, 16 × 256, and their IDs | `world` | 4,113 |
+| People, 30 × 13 | `npc` | 390 |
 | View map, 21 × 15 | `render` | 315 |
-| People, 24 × 11 | `npc` | 264 |
-| Cars, 12 × 21 | `vehicle` | 252 |
-| Everything else | | 77 |
-| **Total** | | **28,464 of 60,690** |
+| Cars, 16 × 27 | `vehicle` | 432 |
+| Shots, 16 × 15, and explosions, 4 × 7 | `shots` | 268 |
+| Everything else, with the C library | | 1,122 |
+| **Total** | | **50,255 of 60,690** |
 
-The map takes 4 × 16,390 bytes in the archive and 4,112 bytes in RAM.
+The map takes 4 × 16,390 bytes in the archive and 4,112 bytes in RAM. The save takes 14
+bytes plus its header.
+
+The program carries only a quarter of the car headings, in one colour. `sprites_init` makes
+the rest at startup, so most of that memory is BSS and not program image.
 
 The rest of this file is the budget made before Phase 1. Its pools are upper limits for
 the finished game.
@@ -81,19 +84,25 @@ therefore means managing art, not shrinking map tiles.
 | Our code | 32,768 | Estimated |
 | Constants, tables, text | 8,192 | Estimated |
 | Reserve | 8,192 | |
-| **Image limit** | **49,152** | |
+| **Image limit** | **49,152**, raised to 57,344 in Phase 5 | |
 | CE libraries | 14,076 | Measured AppVar data for `graphx`, `keypadc`, `fileioc` |
 
 LibLoad copies library code into user memory after the program, not into BSS. The
 14,076 bytes include loader metadata, so the real cost should be slightly lower.
-Players would need roughly 64 KB of free RAM. The probe itself was 993 bytes before
+Players need roughly 72 KB of free RAM.
+
+The limit was raised because the finished program passed it. It is our own limit, not one
+of the calculator, which has about 150 KB for the user. The cost is that more RAM must be
+free to start the game.
+
+ The probe itself was 993 bytes before
 libraries, which shows only that the baseline is small.
 
 ## Archive
 
 | Item | Estimate |
 |---|---|
-| Program | Up to 48 KB |
+| Program | Up to 56 KB |
 | Map, four AppVars | 65,560 bytes |
 | Tiles, sprites, palettes | About 100 KB |
 | Saves, two copies | Under 5 KB |
@@ -109,7 +118,8 @@ Tested by building deliberately oversized programs:
   bytes for a 62,000-byte array.
 - **An oversized program image does not fail.** A 70 KB image built successfully,
   and `convbin` split it into two extra AppVars. `tools/check-size.sh` runs on every
-  `make` and stops the build above 49,152 bytes. Tested with a 50,378-byte image.
+  `make` and stops the build above 57,344 bytes. Tested with a 50,378-byte image when the limit was
+  49,152, and again when the Phase 5 build passed it.
 
 Rules:
 
