@@ -3,8 +3,9 @@
 #include "config.h"
 #include "world.h"
 
-#define SPAWN_X ((10 * TILE_SIZE + TILE_SIZE / 2) * UNITS_PER_PIXEL)
-#define SPAWN_Y ((14 * TILE_SIZE + TILE_SIZE / 2) * UNITS_PER_PIXEL)
+/* On the pavement between downtown, a park and a car park */
+#define SPAWN_X TILE_CENTER(104)
+#define SPAWN_Y TILE_CENTER(120)
 #define HALF_SIZE 5 /* pixels */
 
 /* 1/256 pixel per step. The diagonal one is WALK / sqrt(2). */
