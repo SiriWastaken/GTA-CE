@@ -45,3 +45,9 @@ check: $(TESTS)
 $(TESTS): $(GFX_C) $(OBJDIR)/city.stamp
 	$(Q)$(HOSTCC) tests/$@.c $(HOST_SOURCES) $(GFX_C) -o $(OBJDIR)/$@
 	$(Q)$(OBJDIR)/$@
+
+# Plays a short script on an emulator. Run tools/emu/setup.sh once first.
+.PHONY: emu
+emu: build
+	$(Q)cd $(OBJDIR) && ../tools/emu/build/run ../tools/emu/build/clibs ../$(BINDIR)/GTACE.8xp \
+		$(foreach n,0 1 2 3,../$(BINDIR)/GTAMAP$n.8xv) < ../tools/emu/smoke.txt
