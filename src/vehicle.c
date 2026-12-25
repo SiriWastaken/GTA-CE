@@ -84,3 +84,34 @@ uint8_t vehicle_near(int x, int y, uint8_t range, uint8_t skip)
     }
     return found;
 }
+
+/* The body is two 12-pixel squares, 5 pixels ahead of and behind the centre. */
+static bool fits(int x, int y, uint8_t angle)
+{
+    int px = x / UNITS_PER_PIXEL, py = y / UNITS_PER_PIXEL;
+    int ox = angle_x(angle) * 5 / 128, oy = angle_y(angle) * 5 / 128;
+
+    return !world_blocked(px + ox, py + oy, 6) && !world_blocked(px - ox, py - oy, 6);
+}
+
+/* Shoves a car that is in the way. True if this one has to stop. */
+static bool hit_other(uint8_t index, int x, int y)
+{
+    vehicle_t *v = &vehicles[index];
+    uint8_t other_index = vehicle_near(x, y, 18, index);
+
+    if (other_index == VEHICLE_NONE) {
+        return false;
+    }
+    vehicle_t *other = &vehicles[other_index];
+    int dx = (other->x - v->x) / UNITS_PER_PIXEL, dy = (other->y - v->y) / UNITS_PER_PIXEL;
+    if (dx * v->vx + dy * v->vy <= 0) {
+        return false; /* already moving apart */
+    }
+    if (other->driver == DRIVER_TRAFFIC) {
+        other->driver = DRIVER_NONE;
+    }
+    other->vx += v->vx / 2;
+    other->vy += v->vy / 2;
+    return true;
+}
