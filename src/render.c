@@ -61,3 +61,10 @@ static void draw_tiles(int camera_x, int camera_y)
     tilemap.draw_height = VIEW_HEIGHT / TILE_SIZE + (camera_y % TILE_SIZE != 0);
     gfx_Tilemap(&tilemap, camera_x, camera_y);
 }
+
+static void draw_player(const player_t *player, int camera_x, int camera_y)
+{
+    gfx_TransparentSprite(player_tiles[player->heading * 3 + player_frame()],
+                          player->x / UNITS_PER_PIXEL - camera_x - TILE_SIZE / 2,
+                          player->y / UNITS_PER_PIXEL - camera_y - TILE_SIZE / 2);
+}
