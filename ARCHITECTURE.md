@@ -216,3 +216,12 @@ same as copying it from a tile in RAM. It would also need the previous sprites
 erased, and it complicates double buffering.
 
 A single buffer would free 76,800 bytes but show tearing and flicker.
+
+`gfx_Tilemap` needs one contiguous map, and the chunk pool is not one. `render`
+copies the visible tile numbers into a small view map, only when the camera crosses
+a tile boundary or a visible tile changes. The library draws one row and column
+more than `draw_width` and `draw_height`, so a 20×14 setting covers the 21×15 tiles
+a partly scrolled view needs. The view map is 22×16, which leaves one spare in each
+direction.
+
+A custom assembly tile loop is a Phase 6 option, only if profiling calls for it.
