@@ -10,7 +10,7 @@ controls_t input_poll(void)
     static uint8_t held;
 
     kb_Scan();
-    uint8_t down = (kb_IsDown(kb_Key2nd) ? USE : 0) | (kb_IsDown(kb_KeyMode) ? SWAP : 0) |
+    uint8_t down = (kb_IsDown(kb_Key2nd) || kb_IsDown(kb_KeyEnter) ? USE : 0) | (kb_IsDown(kb_KeyMode) ? SWAP : 0) |
                    (kb_IsDown(kb_KeyClear) ? MENU : 0) | (kb_IsDown(kb_KeyGraph) ? STATS : 0);
     uint8_t pressed = down & ~held;
     held = down;

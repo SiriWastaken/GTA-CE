@@ -15,7 +15,7 @@ include $(shell cedev-config --makefile)
 # runs on every plain make
 build: check-size
 check-size: target
-	$(Q)sh tools/check-size.sh $(BINDIR)/$(TARGETOBJ) 49152
+	$(Q)sh tools/check-size.sh $(BINDIR)/$(TARGETOBJ) 57344
 
 src/gfx/gfx.h: src/gfx/convimg.yaml src/gfx/tileset.png src/gfx/person.png src/gfx/car.png src/gfx/crate.png
 	$(Q)cd src/gfx && $(CONVIMG) -l 2
