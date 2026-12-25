@@ -14,15 +14,26 @@ palettes:
       - color: {index: 9, r: 173, g: 123, b: 16}
       - color: {index: 10, r: 239, g: 189, b: 41}
       - color: {index: 11, r: 255, g: 222, b: 115}
-      # Shirts, two shades each
-      - color: {index: 12, r: 90, g: 24, b: 24}
-      - color: {index: 13, r: 198, g: 57, b: 49}
-      - color: {index: 14, r: 16, g: 74, b: 57}
-      - color: {index: 15, r: 41, g: 156, b: 115}
-      - color: {index: 16, r: 74, g: 49, b: 99}
-      - color: {index: 17, r: 148, g: 99, b: 189}
-      - color: {index: 18, r: 148, g: 140, b: 115}
-      - color: {index: 19, r: 239, g: 231, b: 206}
+      - color: {index: 12, r: 33, g: 33, b: 41}
+      - color: {index: 13, r: 222, g: 222, b: 230}
+      - color: {index: 14, r: 57, g: 107, b: 206}
+      - color: {index: 15, r: 41, g: 82, b: 57}
+      - color: {index: 16, r: 82, g: 148, b: 99}
+      - color: {index: 17, r: 140, g: 189, b: 148}
+      # Shirts, two shades each: player, three looks, police
+      - color: {index: 18, r: 90, g: 24, b: 24}
+      - color: {index: 19, r: 198, g: 57, b: 49}
+      - color: {index: 20, r: 16, g: 74, b: 57}
+      - color: {index: 21, r: 41, g: 156, b: 115}
+      - color: {index: 22, r: 74, g: 49, b: 99}
+      - color: {index: 23, r: 148, g: 99, b: 189}
+      - color: {index: 24, r: 148, g: 140, b: 115}
+      - color: {index: 25, r: 239, g: 231, b: 206}
+      - color: {index: 26, r: 16, g: 24, b: 57}
+      - color: {index: 27, r: 41, g: 66, b: 148}
+      # Orange and grey, see render.c
+      - color: {index: 28, r: 247, g: 132, b: 24}
+      - color: {index: 29, r: 107, g: 107, b: 115}
     images: automatic
 
 converts:
