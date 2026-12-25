@@ -1,0 +1,83 @@
+/* Host test that plays the whole game with random keys and checks the city's
+ * people and traffic after every step. */
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "../src/config.h"
+#include "../src/game.h"
+#include "../src/npc.h"
+#include "../src/player.h"
+#include "../src/storage.h"
+#include "../src/vehicle.h"
+#include "../src/world.h"
+
+static int rides, fleeing, down, driving, turns, most_people;
+
+static void check_people(void)
+{
+    int people = 0;
+
+    for (int i = 0; i < NPC_COUNT; i++) {
+        const npc_t *n = npc_get(i);
+        if (n->state == NPC_FREE) {
+            continue;
+        }
+        people++;
+        fleeing += n->state == NPC_FLEE;
+        down += n->state == NPC_DOWN;
+        /* Always on the line between two tile centres, and never in a wall. */
+        assert(n->x % 4096 == 2048 || n->y % 4096 == 2048);
+        assert(!tile_solid(world_tile_at(n->x / 256, n->y / 256)));
+    }
+    if (people > most_people) {
+        most_people = people;
+    }
+}
+
+static void check_traffic(void)
+{
+    static int lane[VEHICLE_COUNT];
+
+    for (int i = 0; i < VEHICLE_COUNT; i++) {
+        const vehicle_t *v = vehicle_get(i);
+        if (v->driver != DRIVER_TRAFFIC) {
+            lane[i] = -1;
+            continue;
+        }
+        driving++;
+        turns += lane[i] >= 0 && lane[i] != v->lane;
+        lane[i] = v->lane;
+        /* On the road, and never on the wrong side of it. */
+        uint8_t tile = world_tile_at(v->x / 256, v->y / 256);
+        assert(tile >= TILE_JUNCTION && tile <= TILE_CROSSING_H);
+        if (tile >= TILE_ROAD_UP && tile <= TILE_ROAD_LEFT) {
+            assert(v->lane == tile - TILE_ROAD_UP);
+        }
+    }
+}
+
+int main(void)
+{
+    assert(storage_open());
+    srand(7);
+    for (int game = 0; game < 20; game++) {
+        game_init();
+        for (int i = 0; i < 300; i++) {
+            controls_t controls = { .dx = rand() % 3 - 1, .dy = rand() % 4 ? -1 : 1 };
+            controls.use = rand() % 3 == 0;
+            controls.punch = rand() % 3 == 0;
+            for (int hold = rand() % 80; hold; hold--) {
+                game_step(&controls);
+                controls.use = controls.punch = false;
+                rides += player_get()->vehicle != VEHICLE_NONE;
+                check_people();
+                check_traffic();
+            }
+        }
+    }
+    printf("city ok: %d ride steps, %d fleeing, %d down, %d driving, %d turns, %d people\n",
+           rides, fleeing, down, driving, turns, most_people);
+    assert(rides && fleeing && down && driving && turns && most_people > 10);
+    return 0;
+}
