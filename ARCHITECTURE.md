@@ -264,15 +264,35 @@ that. This keeps vehicle physics repeatable and prevents a runaway backlog.
 Swapping comes last because `gfx_SwapDraw` does not wait. The next drawing call
 does, so input and simulation use time that would otherwise be spent waiting.
 
-### 3.12 Entities
+### 3.12 Cars, people and the simulation budget
 
-Fixed pools of 12 vehicles and 24 NPCs exist only near the player. Entities
-outside the 3×3 chunk square are removed, and spawn records recreate them when the
-player returns. Mission-critical entities are kept in the persistent store.
+Fixed pools of 12 cars and 24 people exist only near the player. Every step tries one
+random tile in a ring just off screen, and puts a parked car, a driving car or a person
+there if the tile suits one. They are removed at 248 pixels from the view's centre, just
+inside the area that is certain to be loaded. A car you leave far behind is gone.
 
-Entities on screen update every step. The rest update in turn, one quarter per
-step. Collision between entities compares only those in the same or adjacent
-chunks. With 36 entities a more elaborate spatial index is not justified.
+**Handling.** A car has a speed it wants along its heading and a real velocity, and each
+step the velocity closes part of the gap, `grip / 8`. High grip follows the wheels; low
+grip slides. One table row per kind sets top speed, acceleration, brakes, turning and
+grip. A full tyre model would cost more and is hard to notice from above.
+
+**Traffic** moves 2 pixels per step, so it passes exactly through tile centres. It only
+makes decisions there: a lane tile sets its direction, and at a junction it picks a
+turn. It stops for cars and people ahead. Two cars waiting for each other give up after
+3 seconds and squeeze past. A car that is rammed loses its driver and becomes a wreck
+that others queue behind until the player moves away.
+
+**People** have the states walk, wait, flee and down. Walkers keep to pavements and
+crossings. A punch or a fast car near them makes them flee, over grass and roads too.
+
+**Budget.** Work is spread out in two ways:
+
+- People off screen take turns, a quarter of them each step, so they move at quarter
+  speed where nobody can see it.
+- Traffic moves every step, but looks ahead only every fourth step.
+
+Collisions check all pairs near a point. With 36 entities a spatial index is not
+justified: the whole simulation stayed at or below 6.0 ms in all emulator readings.
 
 ### 3.13 Saving (planned)
 
@@ -286,43 +306,17 @@ screen mode and moves variables. `main` registers callbacks with
 latter must also restore the palette, draw buffer and HUD. `storage` then looks up
 every AppVar pointer again.
 
-### 3.14 Proposed interfaces
+### 3.14 Interfaces and costs
 
-This was the proposal. `input` and `render` exist in simpler form, and `world` reads
-one fixed map; see the headers in `src/`. `storage` does not exist yet.
+The headers in `src/` document each function. [MEMORY.md](MEMORY.md) has the sizes.
 
-```c
-/* storage */
-bool           storage_open(void);              /* false: missing or wrong version */
-bool           storage_read_chunk(uint8_t id, uint8_t dst[256]);
-
-/* world */
-void           world_set_center(uint8_t cx, uint8_t cy);
-uint8_t        world_tile(unsigned tx, unsigned ty);
-uint8_t        world_tile_flags(uint8_t tile);
-
-/* input */
-void           input_poll(void);
-bool           input_held(action_t action);
-bool           input_pressed(action_t action);
-
-/* render */
-void           render_init(void);
-void           render_frame(void);
-void           render_shutdown(void);
-```
-
-### 3.15 Subsystem costs
-
-| Subsystem | Static memory | Main performance concern |
-|---|---|---|
-| `input` | Under 32 bytes | None expected |
-| `storage` | 1,024 bytes of scratch | Flash reads on chunk load |
-| `world` | 6,432 bytes | Tile lookups during collision |
-| `game` | 684 bytes of entities | Number of active entities |
-| `render` | 37,696 bytes | Pixel copying |
-
-[MEMORY.md](MEMORY.md) breaks these down.
+| Subsystem | Main performance concern |
+|---|---|
+| `input` | None expected |
+| `storage` | Flash reads on chunk load |
+| `world` | Tile lookups during collision |
+| `vehicle`, `npc`, `traffic` | Number of entities near each other |
+| `render` | Pixel copying |
 
 ## 4. Proposed project structure
 
