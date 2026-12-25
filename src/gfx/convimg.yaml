@@ -14,6 +14,15 @@ palettes:
       - color: {index: 9, r: 173, g: 123, b: 16}
       - color: {index: 10, r: 239, g: 189, b: 41}
       - color: {index: 11, r: 255, g: 222, b: 115}
+      # Shirts, two shades each
+      - color: {index: 12, r: 90, g: 24, b: 24}
+      - color: {index: 13, r: 198, g: 57, b: 49}
+      - color: {index: 14, r: 16, g: 74, b: 57}
+      - color: {index: 15, r: 41, g: 156, b: 115}
+      - color: {index: 16, r: 74, g: 49, b: 99}
+      - color: {index: 17, r: 148, g: 99, b: 189}
+      - color: {index: 18, r: 148, g: 140, b: 115}
+      - color: {index: 19, r: 239, g: 231, b: 206}
     images: automatic
 
 converts:
@@ -24,14 +33,14 @@ converts:
     images:
       - tileset.png
   # rlet skips see-through pixels, so it is smaller and draws faster.
-  - name: player
+  - name: person
     palette: palette
     style: rlet
     tilesets:
       tile-width: 16
       tile-height: 16
       images:
-        - player.png
+        - person.png
   - name: car
     palette: palette
     style: rlet
@@ -48,5 +57,5 @@ outputs:
       - palette
     converts:
       - tiles
-      - player
+      - person
       - car

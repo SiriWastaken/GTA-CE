@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Draws src/gfx/tileset.png and src/gfx/player.png. All art here is original.
+"""Draws the PNGs in src/gfx. All art here is original.
 
-Overwrites both files, so change the art here and not in an image editor.
+Overwrites them, so change the art here and not in an image editor.
 """
 import math
 import random
@@ -145,6 +145,11 @@ tiles = [
 save_strip("tileset.png", tiles)
 
 
+# sprites.c looks for these two to make the other shirts.
+SHIRT, SHIRT_DARK = (198, 57, 49), (90, 24, 24)
+SKIN, HAIR, TROUSERS = (222, 165, 123), (90, 57, 33), (49, 57, 90)
+
+
 def person(heading, frame):
     """A walker seen from above. Heading 0 is up and each step is 45 degrees
     clockwise. Frame 0 stands, 1 and 2 are the two halves of a stride."""
@@ -156,26 +161,41 @@ def person(heading, frame):
         x = dx * math.cos(angle) + dy * math.sin(angle)
         y = -dx * math.sin(angle) + dy * math.cos(angle)
         if math.hypot(x, y) < 2.8:
-            return (90, 57, 33) if y > -1.4 else (222, 165, 123)
+            return HAIR if y > -1.4 else SKIN
         body = math.hypot(x / 5.4, y / 2.8)
         if body < 1:
-            return (198, 57, 49)
+            return SHIRT
         side = 1 if x > 0 else -1
         if math.hypot(x - side * 4.8, y - side * stride) < 1.6:
-            return (222, 165, 123)
+            return SKIN
         if abs(x - side * 2) < 1.4 and abs(y + side * stride) < 3.4 and frame:
-            return (49, 57, 90)
+            return TROUSERS
         if body < 1.25:
-            return (90, 24, 24)
+            return SHIRT_DARK
         return CLEAR
     return tile(color)
 
 
-save_strip("player.png", [person(h, f) for h in range(8) for f in range(3)])
+def person_down(x, y):
+    """Lying on the ground, head at the top left."""
+    along, across = (x + y) / 1.41 - 10.6, (x - y) / 1.41
+    if math.hypot(along + 5.8, across) < 2.4:
+        return HAIR if along < -5.4 else SKIN
+    if -4 < along < 1.5:
+        if abs(across) < 2.6:
+            return SHIRT
+        if abs(across) < 5.5 and -3.4 < along < -1:
+            return SKIN if abs(across) > 4 else SHIRT_DARK
+    if 1.5 <= along < 7.5 and 0.4 < abs(across) < 2.8:
+        return TROUSERS
+    return CLEAR
+
+
+save_strip("person.png", [person(h, f) for h in range(8) for f in range(3)] + [tile(person_down)])
 
 
 CAR_SIZE = 26
-# render.c looks for these three to make the other colours.
+# sprites.c looks for these three to make the other colours.
 PAINT, PAINT_DARK, PAINT_LIGHT = (49, 82, 181), (33, 57, 123), (90, 123, 214)
 
 
