@@ -148,3 +148,17 @@ Any four consecutive values of `cx` have different `cx & 3`, and the same holds
 for `cy`. The 3×3 square around the player therefore never maps two chunks to one
 slot. Lookup is a mask and a tag comparison, with no search, timestamps or list.
 LRU would need all of those to reach the same result.
+
+When the player enters a new chunk:
+
+1. Compute the 3×3 square around them, clipped to the world edge.
+2. For each chunk, compare the slot's tag with the chunk's coordinates.
+3. If they differ, copy the chunk from its AppVar and apply its persistent changes.
+
+Eviction is simply overwriting a slot. A straight crossing loads at most three
+chunks and a diagonal one at most five. The fourth row and column hold the chunks
+just left, so stepping back and forth over a border loads nothing.
+
+A load copies 256 bytes, so three are estimated at well under 1 ms. If compressed
+chunks make this visible, loads can be spread out one per frame. The nearest
+unloaded chunk is then at least 96 pixels beyond the screen edge horizontally.
