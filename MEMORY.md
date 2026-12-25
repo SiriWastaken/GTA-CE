@@ -95,9 +95,6 @@ The limit was raised because the finished program passed it. It is our own limit
 of the calculator, which has about 150 KB for the user. The cost is that more RAM must be
 free to start the game.
 
- The probe itself was 993 bytes before
-libraries, which shows only that the baseline is small.
-
 ## Archive
 
 | Item | Estimate |
