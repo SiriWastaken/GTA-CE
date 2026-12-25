@@ -260,3 +260,13 @@ that. This keeps vehicle physics repeatable and prevents a runaway backlog.
 
 Swapping comes last because `gfx_SwapDraw` does not wait. The next drawing call
 does, so input and simulation use time that would otherwise be spent waiting.
+
+### 3.12 Entities
+
+Fixed pools of 12 vehicles and 24 NPCs exist only near the player. Entities
+outside the 3×3 chunk square are removed, and spawn records recreate them when the
+player returns. Mission-critical entities are kept in the persistent store.
+
+Entities on screen update every step. The rest update in turn, one quarter per
+step. Collision between entities compares only those in the same or adjacent
+chunks. With 36 entities a more elaborate spatial index is not justified.
