@@ -203,3 +203,16 @@ in a separate 2 KB store owned by `world`:
 
 Loading a chunk applies its flags to the fresh copy. Saving writes only this store,
 so save size does not depend on how much of the city was visited.
+
+### 3.9 Rendering
+
+Use `graphx` in 8bpp mode with two full buffers and redraw the whole play area each
+frame. The play area is 320×224, with a 16-pixel HUD strip redrawn only on change,
+once per buffer.
+
+Scrolling the previous frame and drawing only the new edge sounds cheaper, but it
+is not on this hardware. Shifting a pixel is one RAM read and one RAM write, the
+same as copying it from a tile in RAM. It would also need the previous sprites
+erased, and it complicates double buffering.
+
+A single buffer would free 76,800 bytes but show tearing and flicker.
