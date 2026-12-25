@@ -32,31 +32,48 @@ are no missions and no saves yet.
 ## Build and test
 
 ```sh
-make            # builds bin/GTACE.8xp and checks its size
-make check      # runs the tests on this computer
+make            # builds bin/GTACE.8xp and bin/GTAMAP0-3.8xv and checks the size
+make -j4 check  # runs the tests on this computer
 ```
 
 Run `make clean` if a change does not seem to be picked up.
+
+There is also a small emulator that needs no calculator ROM. It downloads
+[CEmu](https://github.com/CE-Programming/CEmu) and the CE libraries once:
+
+```sh
+sh tools/emu/setup.sh
+make emu        # plays tools/emu/smoke.txt, screenshots go to obj/
+```
 
 ## Play
 
 The calculator needs the
 [CE libraries v15.0](https://github.com/CE-Programming/libraries/releases/tag/v15.0)
-(`clibs.8xg`). Send `bin/GTACE.8xp` with TI Connect CE and start
-`GTACE` the way you start other native programs, for example from a shell like Cesium. On OS 5.5
-and later, native programs also need
+(`clibs.8xg`). Send **all five files** in `bin` with TI Connect CE: `GTACE.8xp` and
+`GTAMAP0.8xv` to `GTAMAP3.8xv`. Put them in the archive. Start `GTACE` the way you
+start other native programs, for example from a shell like Cesium. On OS 5.5 and
+later, native programs also need
 [arTIfiCE](https://github.com/YvanTT/arTIfiCE/releases).
 
-| Key | Action |
-|---|---|
-| Arrows | Walk, two at once for diagonals |
-| Clear | Quit |
+| Key | On foot | In a car |
+|---|---|---|
+| Up, Down | Walk | Accelerate; brake and reverse |
+| Left, Right | Walk | Steer |
+| 2nd | Get into the nearest car | Get out, when almost stopped |
+| Alpha | Punch | |
+| Clear | Quit | Quit |
 
-The bar at the bottom shows, averaged over 16 frames, the time to draw the map
-tiles, the time to draw the whole frame, and frames per second. Neither time
-includes waiting for the screen.
+The three cars handle differently: the sedan is ordinary, the red sports car is fast
+and slides, and the taxi is slow and grippy. Taking a car from traffic throws its
+driver out.
+
+The bar at the bottom shows, averaged over 16 frames, the milliseconds spent on the
+simulation and on drawing, and the frames per second. Neither time includes waiting
+for the screen.
 
 ## Changing the art and map
 
 - `tools/make_art.py` draws the PNGs in `src/gfx`. Run it after editing it.
-- `assets/maps/test.csv` holds the tile numbers listed in `src/world.h`.
+- `tools/make_city.py` generates the city. `make` runs it. To see the whole map:
+  `mkdir -p obj/city && python3 tools/make_city.py obj/city map.ppm`.
