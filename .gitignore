@@ -2,3 +2,7 @@ obj/
 bin/
 .DS_Store
 *.rom
+src/gfx/*.c
+src/gfx/*.h
+src/gfx/*.lst
+src/map_data.c
