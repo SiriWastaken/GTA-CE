@@ -65,8 +65,11 @@ void npc_scare(int x, int y, uint8_t range)
 
 npc_hits_t npc_hit(int x, int y, uint8_t range, bool kill)
 {
-    npc_hits_t hits = { 0 };
+    /* Not static, this compiles to code that starts counting at 5 or 6
+     * (ez80-clang 19.1.0). tests/target compares the two builds. */
+    static npc_hits_t hits;
 
+    hits.people = hits.police = 0;
     for (uint8_t i = 0; i < NPC_COUNT; i++) {
         npc_t *n = &npcs[i];
         if (n->state == NPC_FREE || n->state == NPC_DEAD || (n->state == NPC_DOWN && !kill) ||
