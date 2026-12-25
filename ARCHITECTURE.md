@@ -62,7 +62,7 @@ calculator. That is the normal arrangement for CE games.
 
 | Revision | Flash read cost |
 |---|---|
-| Before M (parallel flash) | 10 cycles with the OS default setting |
+| Before M (parallel flash) | 9 cycles in our programs; the toolchain startup code lowers the OS setting |
 | M and later, from 2019 (serial flash, 8 KB cache) | 2 to 3 cycles on a hit, about 195 to 201 on a miss |
 
 Code that is fast on one can be slow on the other. Pixels drawn every frame
@@ -235,7 +235,7 @@ Filling 320×224 pixels, assuming 1 cycle plus one read and one write per byte:
 | Pixels come from | Cycles | Time |
 |---|---|---|
 | RAM | 501,760 | 10.5 ms |
-| Parallel flash | 931,840 | 19.4 ms |
+| Parallel flash | 860,160 | 17.9 ms |
 | Serial flash, every read a cache hit | 358,400 to 430,080 | 7.5 to 9.0 ms |
 
 These are **estimated lower bounds**. They leave out per-tile overhead, sprites,
