@@ -155,6 +155,9 @@ When the player enters a new chunk:
 2. For each chunk, compare the slot's tag with the chunk's coordinates.
 3. If they differ, copy the chunk from its AppVar and apply its persistent changes.
 
+Tags must be set to an invalid value at startup. BSS starts as zeros, which would
+otherwise look like chunk (0, 0) already being loaded.
+
 Eviction is simply overwriting a slot. A straight crossing loads at most three
 chunks and a diagonal one at most five. The fourth row and column hold the chunks
 just left, so stepping back and forth over a border loads nothing.
