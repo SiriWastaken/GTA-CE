@@ -222,10 +222,11 @@ A single buffer would free 76,800 bytes but show tearing and flicker.
 
 `gfx_Tilemap` needs one contiguous map, and the chunk pool is not one. `render`
 copies the visible tile numbers into a small view map, only when the camera crosses
-a tile boundary or a visible tile changes. The library draws one row and column
-more than `draw_width` and `draw_height`, so a 20×14 setting covers the 21×15 tiles
-a partly scrolled view needs. The view map is 22×16, which leaves one spare in each
-direction.
+a tile boundary or a visible tile changes. The library draws exactly
+`draw_width` × `draw_height` tiles; the C comment in its source suggests one more
+of each, but the assembly and the shipped library do not. A partly scrolled view
+therefore needs 21×15, and an aligned one 20×14. The view map is 22×16, which
+leaves one spare in each direction.
 
 A custom assembly tile loop is a Phase 6 option, only if profiling calls for it.
 
