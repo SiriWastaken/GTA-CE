@@ -4,19 +4,24 @@
 #include <stddef.h>
 
 #include "gfx/gfx.h"
+#include "npc.h"
 #include "vehicle.h"
 
-/* Paint colours in convimg.yaml: PAINT_SHADES entries per colour, in order. */
+/* Colours in convimg.yaml that get swapped: all shades of one colour, then all
+ * shades of the next. */
 #define PAINT_FIRST 3
 #define PAINT_SHADES 3
+#define SHIRT_FIRST 12
+#define SHIRT_SHADES 2
 
 #define CAR_HEADINGS 16
 
 /* Copies with other colours live here, so the program only carries one set. */
-static uint8_t pool[14000];
+static uint8_t pool[23000];
 static uint8_t *pool_next;
 
 static const gfx_rletsprite_t *cars[VEHICLE_KINDS][CAR_HEADINGS];
+static const gfx_rletsprite_t *people[1 + NPC_LOOKS][person_num_tiles];
 
 /* Copies a sprite, adding shift to every pixel from first to first + shades - 1.
  * An rlet line alternates between a see-through count and a run of pixels, and
@@ -66,9 +71,26 @@ void sprites_init(void)
                 recolor(car_tiles[heading], PAINT_FIRST, PAINT_SHADES, kind * PAINT_SHADES);
         }
     }
+    for (uint8_t i = 0; i < person_num_tiles; i++) {
+        people[0][i] = person_tiles[i];
+        for (uint8_t look = 1; look <= NPC_LOOKS; look++) {
+            people[look][i] =
+                recolor(person_tiles[i], SHIRT_FIRST, SHIRT_SHADES, look * SHIRT_SHADES);
+        }
+    }
 }
 
 const gfx_rletsprite_t *sprite_car(uint8_t color, uint8_t heading)
 {
     return cars[color][heading];
+}
+
+const gfx_rletsprite_t *sprite_person(uint8_t look, uint8_t heading, uint8_t frame)
+{
+    return people[look][heading * 3 + frame];
+}
+
+const gfx_rletsprite_t *sprite_person_down(uint8_t look)
+{
+    return people[look][person_num_tiles - 1];
 }
