@@ -192,3 +192,14 @@ spawns     vehicles, NPCs and pickups, grouped by chunk
 AppVars are opened with mode `"r"`, which leaves them in the archive, and read
 through `ti_GetDataPtr`. A missing or wrong-version file must produce a readable
 message and a clean exit.
+
+### 3.8 Persistent state
+
+Chunk slots are disposable copies and are never written back. Lasting changes go
+in a separate 2 KB store owned by `world`:
+
+- 4 bytes of flags per chunk (1,024 bytes) for pickups, doors and similar;
+- 1,024 bytes for player, mission and parked-vehicle state.
+
+Loading a chunk applies its flags to the fresh copy. Saving writes only this store,
+so save size does not depend on how much of the city was visited.
