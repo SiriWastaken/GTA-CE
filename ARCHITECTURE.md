@@ -385,3 +385,10 @@ calculator. Frame-rate claims need a real calculator.
 | Rotated vehicle sprites are large | 16 headings of one 24×24 car take 9,248 bytes | Derive headings by flipping and rotating a few originals |
 | Free user RAM varies | Program will not start | Keep the image under 48 KB and document the free RAM needed |
 | AppVar pointer goes stale | Crash or corrupt map | Only `storage` holds pointers, and it refreshes them |
+
+### OS compatibility
+
+TI blocked native programs from OS 5.5 onward. On those versions players need the
+community tool [arTIfiCE](https://github.com/YvanTT/arTIfiCE/releases): its authors
+recommend v2.1 for OS 5.8.4 and earlier, and v3 only for 5.8.5. A future OS update
+could close this again, so the README must tell players to check before updating.
