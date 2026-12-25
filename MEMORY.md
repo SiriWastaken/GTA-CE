@@ -98,7 +98,8 @@ Rules:
 In this order:
 
 1. Draw rarely used sprites straight from the archive.
-2. Load a different 96-tile set per district.
+2. Load a different 96-tile set per district. Areas near a border may then use only
+   tiles both districts share, since both can be on screen at once.
 3. Generate vehicle headings by flipping and rotating.
 4. Reduce entity pools, which saves very little.
 
