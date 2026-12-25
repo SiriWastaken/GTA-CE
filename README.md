@@ -42,7 +42,8 @@ Run `make clean` if a change does not seem to be picked up.
 
 The calculator needs the
 [CE libraries v15.0](https://github.com/CE-Programming/libraries/releases/tag/v15.0)
-(`clibs.8xg`). Send `bin/GTACE.8xp` with TI Connect CE and run `GTACE`. On OS 5.5
+(`clibs.8xg`). Send `bin/GTACE.8xp` with TI Connect CE and start
+`GTACE` the way you start other native programs, for example from a shell like Cesium. On OS 5.5
 and later, native programs also need
 [arTIfiCE](https://github.com/YvanTT/arTIfiCE/releases).
 
