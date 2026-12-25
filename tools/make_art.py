@@ -107,27 +107,40 @@ def vent(x, y):
 
 BROWN = ((148, 82, 66), (107, 57, 49), (165, 99, 82))
 GREY = ((115, 123, 140), (82, 90, 107), (132, 140, 156))
+SANDY = ((206, 181, 140), (165, 140, 99), (222, 197, 165))
 roofs = [[roof(c, r, *colors) for r in range(3) for c in range(3)]
-         for colors in (BROWN, GREY)]
+         for colors in (BROWN, GREY, SANDY)]
+
+
+def dash_right(x, y):
+    return YELLOW if x >= 14 and 4 <= y < 12 else None
+
+
+def dash_bottom(x, y):
+    return YELLOW if y >= 14 and 4 <= x < 12 else None
+
 
 # The order must match the tile enum in src/world.h.
 tiles = [
     grass,
     over(grass, tuft),
     tile(lambda x, y: PAVE_LINE if x == 15 or y == 15 else PAVE),
-    road,
-    over(road, lambda x, y: YELLOW if x >= 14 and 4 <= y < 12 else None),
-    over(road, lambda x, y: YELLOW if y >= 14 and 4 <= x < 12 else None),
+    road,                      # junction
+    road,                      # lane going up, right of the dashes
+    road,                      # lane going right, below the dashes
+    over(road, dash_right),    # lane going down
+    over(road, dash_bottom),   # lane going left
     over(road, lambda x, y: WHITE if x % 8 in (2, 3, 4, 5) else None),
     over(road, lambda x, y: WHITE if y % 8 in (2, 3, 4, 5) else None),
-    tile(wave),
     sand,
+    over(road, lambda x, y: WHITE if x == 0 else None),
+    tile(wave),
     over(grass, tree),
     over(grass, fence),
     *roofs[0],
     *roofs[1],
-    over(roofs[0][4], vent),
-    over(roofs[1][4], vent),
+    *roofs[2],
+    *[over(r[4], vent) for r in roofs],
 ]
 save_sheet("tileset.png", tiles, 1)
 
