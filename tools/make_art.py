@@ -120,6 +120,41 @@ def dash_bottom(x, y):
     return YELLOW if y >= 14 and 4 <= x < 12 else None
 
 
+def icon(rows):
+    """Pixels marked # of an 8x8 picture in the middle of a tile."""
+    return {(x + 4, y + 4) for y, row in enumerate(rows) for x, c in enumerate(row) if c == "#"}
+
+
+SPRAY_ICON = icon(("..##....", "...#.#.#", ".####...", ".####..#",
+                   ".####...", ".####...", ".####...", ".####..."))
+BOMB_ICON = icon((".....##.", "....#...", "..####..", ".######.",
+                  ".######.", ".######.", ".######.", "..####.."))
+CASH_ICON = icon(("...##...", ".######.", ".#.##...", ".######.",
+                  "...##.#.", ".######.", "...##...", "........"))
+CROSS_ICON = icon(("...##...", "...##...", "...##...", "########",
+                   "########", "...##...", "...##...", "...##..."))
+STAR_ICON = icon(("...##...", "...##...", "########", ".######.",
+                  "..####..", ".######.", ".##..##.", "........"))
+
+
+def pad(color, picture):
+    """A shop's parking spot. Drive onto it to use the shop."""
+    return over(road, lambda x, y: color if (x, y) in picture
+                or min(x, y, 15 - x, 15 - y) == 1 else None)
+
+
+def phone(x, y):
+    if 3 <= x <= 12 and 3 <= y <= 12:
+        if x in (3, 12) or y in (3, 12):
+            return (33, 57, 123)
+        return (222, 239, 247) if (x + y) % 7 < 2 else (90, 156, 206)
+    return PAVE_LINE if x == 15 or y == 15 else PAVE
+
+
+def sign(base, color, picture):
+    return lambda x, y: color if (x, y) in picture else base
+
+
 # The order must match the tile enum in src/world.h.
 tiles = [
     grass,
@@ -134,6 +169,10 @@ tiles = [
     over(road, lambda x, y: WHITE if y % 8 in (2, 3, 4, 5) else None),
     sand,
     over(road, lambda x, y: WHITE if x == 0 else None),
+    pad((66, 206, 99), SPRAY_ICON),
+    pad((239, 82, 57), BOMB_ICON),
+    pad((239, 189, 41), CASH_ICON),
+    tile(phone),
     tile(wave),
     over(grass, tree),
     over(grass, fence),
@@ -141,6 +180,8 @@ tiles = [
     *roofs[1],
     *roofs[2],
     *[over(r[4], vent) for r in roofs],
+    tile(sign((222, 222, 230), (206, 33, 41), CROSS_ICON)),
+    tile(sign((41, 66, 148), (239, 231, 206), STAR_ICON)),
 ]
 save_strip("tileset.png", tiles)
 
