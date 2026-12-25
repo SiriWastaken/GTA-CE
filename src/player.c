@@ -4,6 +4,7 @@
 
 #include "angle.h"
 #include "config.h"
+#include "npc.h"
 #include "vehicle.h"
 #include "world.h"
 
@@ -19,6 +20,8 @@
 #define REACH 24        /* pixels to the centre of a car you can get into */
 #define CAR_RADIUS 11   /* pixels; how close you can walk to a car's centre */
 #define EXIT_SPEED 256  /* fastest you can get out at */
+#define HURT_SPEED 400  /* slowest a car can knock somebody over at */
+#define PUNCH_STEPS 8
 
 static player_t player;
 
@@ -86,6 +89,9 @@ static void get_in(void)
         return;
     }
     vehicle_t *v = vehicle_get(car);
+    if (v->driver == DRIVER_TRAFFIC) {
+        npc_eject(player.x, player.y);
+    }
     v->driver = DRIVER_PLAYER;
     v->speed = 0;
     player.vehicle = car;
@@ -118,8 +124,30 @@ static void get_out(void)
     }
 }
 
+static void punch(void)
+{
+    uint8_t angle = player.heading * 32;
+
+    player.punch = PUNCH_STEPS;
+    if (npc_knock(player.x + angle_x(angle) * 24, player.y + angle_y(angle) * 24, 10)) {
+        npc_scare(player.x, player.y, 80);
+    }
+}
+
+static void run_people_over(const vehicle_t *v)
+{
+    if (abs(v->vx) + abs(v->vy) < HURT_SPEED) {
+        return;
+    }
+    npc_scare(v->x + v->vx * 16, v->y + v->vy * 16, 40);
+    npc_knock(v->x, v->y, 13);
+}
+
 void player_step(const controls_t *controls)
 {
+    if (player.punch) {
+        player.punch--;
+    }
     if (controls->use) {
         if (player.vehicle == VEHICLE_NONE) {
             get_in();
@@ -129,10 +157,14 @@ void player_step(const controls_t *controls)
     }
     if (player.vehicle == VEHICLE_NONE) {
         walk(controls->dx, controls->dy);
+        if (controls->punch && !player.punch) {
+            punch();
+        }
         return;
     }
     vehicle_drive(player.vehicle, -controls->dy, controls->dx);
     const vehicle_t *v = vehicle_get(player.vehicle);
     player.x = v->x;
     player.y = v->y;
+    run_people_over(v);
 }

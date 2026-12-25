@@ -9,6 +9,7 @@ typedef struct {
     int x, y;        /* centre, in 1/256 pixel; follows the vehicle when driving */
     uint8_t heading; /* on foot: 0 is up, clockwise in 45 degree steps */
     uint8_t stride;  /* walk cycle position, 0 when standing */
+    uint8_t punch;   /* steps left of the punch being thrown */
     uint8_t vehicle; /* slot being driven, or VEHICLE_NONE */
 } player_t;
 
