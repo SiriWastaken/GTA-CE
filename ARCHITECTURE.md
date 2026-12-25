@@ -70,7 +70,9 @@ calculator. That is the normal arrangement for CE games.
 
 Code that is fast on one can be slow on the other. Pixels drawn every frame
 therefore live in RAM, where the cost is the same on both. Both kinds should be
-tested before release.
+tested before release. The Python Edition came out after 2019, so our test
+calculator is almost certainly the serial kind. That is an inference: the revision
+letter has not been checked, and parallel flash is untested.
 
 ## 3. Design
 
