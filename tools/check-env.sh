@@ -14,9 +14,16 @@ if [ "$have" != "$want" ]; then
 fi
 echo "ok   toolchain $have"
 
+if command -v python3 >/dev/null; then
+    echo "ok   python3"
+else
+    echo "FAIL python3 is missing, the city map is made with it"
+    exit 1
+fi
+
 bin=$(cedev-config --prefix)/bin
 status=0
-for tool in ez80-clang ez80-link convimg convbin cemu-autotester; do
+for tool in ez80-clang ez80-link convimg convbin; do
     if [ -x "$bin/$tool" ]; then
         echo "ok   $tool"
     else
