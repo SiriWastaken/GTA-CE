@@ -6,16 +6,16 @@ uses no Rockstar source, assets or map data.
 
 ## Status
 
-Phase 1. You can walk around a small test town. It builds and its host tests pass,
-but **it has not been run on a calculator yet**.
+You can walk and drive around a city of 256×256 tiles, with people and traffic. There
+are no missions and no saves yet.
 
 | Phase | Goal | State |
 |---|---|---|
 | 0 | Research, architecture, memory budget | Done |
-| 1 | Tile renderer, walking player, camera, collision | Built, needs a calculator test |
-| 2 | Chunked world larger than RAM holds | Not started |
-| 3 | Vehicles | Not started |
-| 4 | NPCs and simulation budget | Not started |
+| 1 | Tile renderer, walking player, camera, collision | Done, run on a CE-T Python Edition |
+| 2 | Chunked world larger than RAM holds | Built, run in an emulator only |
+| 3 | Vehicles | Built, run in an emulator only |
+| 4 | People, traffic and simulation budget | Built, run in an emulator only |
 | 5 | Missions and saves | Not started |
 | 6 | Profiling, optimisation, polish | Not started |
 
