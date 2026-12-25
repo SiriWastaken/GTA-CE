@@ -42,3 +42,13 @@ void render_shutdown(void)
 {
     gfx_End();
 }
+
+/* Centres the view on the player but keeps it inside the map. */
+static int camera_axis(int player, int view, int map)
+{
+    int start = player / UNITS_PER_PIXEL - view / 2;
+    if (start < 0) {
+        return 0;
+    }
+    return start > map - view ? map - view : start;
+}
