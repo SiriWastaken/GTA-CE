@@ -52,3 +52,20 @@ static const gfx_rletsprite_t *recolor(const gfx_rletsprite_t *sprite, uint8_t f
     pool_next = out;
     return (const gfx_rletsprite_t *)start;
 }
+
+void sprites_init(void)
+{
+    pool_next = pool;
+    for (uint8_t heading = 0; heading < CAR_HEADINGS; heading++) {
+        cars[0][heading] = car_tiles[heading];
+        for (uint8_t kind = 1; kind < VEHICLE_KINDS; kind++) {
+            cars[kind][heading] =
+                recolor(car_tiles[heading], PAINT_FIRST, PAINT_SHADES, kind * PAINT_SHADES);
+        }
+    }
+}
+
+const gfx_rletsprite_t *sprite_car(uint8_t color, uint8_t heading)
+{
+    return cars[color][heading];
+}
