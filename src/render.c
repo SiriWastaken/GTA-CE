@@ -18,7 +18,16 @@ enum { COLOR_CLEAR, COLOR_BLACK, COLOR_WHITE }; /* fixed in convimg.yaml */
 
 _Static_assert(sizeof tileset_data == TILE_COUNT * TILE_SIZE * TILE_SIZE, "tileset.png does not match world.h");
 
+/* One more than fits, for when the edge tiles are cut */
+#define VIEW_COLUMNS (VIEW_WIDTH / TILE_SIZE + 1)
+#define VIEW_ROWS (VIEW_HEIGHT / TILE_SIZE + 1)
+
 #define STAT_FRAMES 16
+
+/* Tile numbers for the part of the world on screen. The chunk pool is not in
+ * reading order, so tile_row cannot use it directly. */
+static uint8_t view[VIEW_ROWS][VIEW_COLUMNS];
+static int view_x, view_y; /* top left tile, or -1 if out of date */
 
 /* Totals over the last STAT_FRAMES frames, in clock ticks. */
 static struct {
@@ -37,6 +46,7 @@ void render_init(void)
     gfx_SetTextFGColor(COLOR_WHITE);
     gfx_SetDrawBuffer();
 
+    view_x = view_y = -1;
     hud_dirty = 2;
     stats.since = clock();
 }
@@ -47,23 +57,36 @@ void render_shutdown(void)
 }
 
 /* Centres the view on the player but keeps it inside the map. */
-static int camera_axis(int player, int view, int map)
+static int camera_axis(int player, int view)
 {
     int start = player / UNITS_PER_PIXEL - view / 2;
     if (start < 0) {
         return 0;
     }
-    return start > map - view ? map - view : start;
+    return start > WORLD_PIXELS - view ? WORLD_PIXELS - view : start;
+}
+
+static void update_view(int tile_x, int tile_y)
+{
+    if (tile_x == view_x && tile_y == view_y) {
+        return;
+    }
+    view_x = tile_x;
+    view_y = tile_y;
+    for (uint8_t row = 0; row < VIEW_ROWS; row++) {
+        world_copy_row(tile_x, tile_y + row, VIEW_COLUMNS, view[row]);
+    }
 }
 
 static void draw_tiles(int camera_x, int camera_y)
 {
-    const uint8_t *map = world_map() + camera_y / TILE_SIZE * MAP_WIDTH + camera_x / TILE_SIZE;
+    update_view(camera_x / TILE_SIZE, camera_y / TILE_SIZE);
+    const uint8_t *map = view[0];
     uint8_t *dst = gfx_vbuffer[0];
     uint8_t cut_x = camera_x % TILE_SIZE;
     uint8_t line = camera_y % TILE_SIZE;
 
-    for (uint8_t left = VIEW_HEIGHT; left; map += MAP_WIDTH) {
+    for (uint8_t left = VIEW_HEIGHT; left; map += VIEW_COLUMNS) {
         uint8_t lines = TILE_SIZE - line;
         if (lines > left) {
             lines = left;
@@ -135,8 +158,8 @@ static void draw_hud(void)
 void render_frame(void)
 {
     const player_t *player = player_get();
-    int camera_x = camera_axis(player->x, VIEW_WIDTH, MAP_WIDTH_PIXELS);
-    int camera_y = camera_axis(player->y, VIEW_HEIGHT, MAP_HEIGHT_PIXELS);
+    int camera_x = camera_axis(player->x, VIEW_WIDTH);
+    int camera_y = camera_axis(player->y, VIEW_HEIGHT);
 
     /* Without this the first draw call waits for the screen, and that wait
      * would be counted as drawing. */
