@@ -60,6 +60,14 @@ converts:
       tile-height: 26
       images:
         - car.png
+  - name: crate
+    palette: palette
+    style: rlet
+    tilesets:
+      tile-width: 12
+      tile-height: 12
+      images:
+        - crate.png
 
 outputs:
   - type: c
@@ -70,3 +78,4 @@ outputs:
       - tiles
       - person
       - car
+      - crate

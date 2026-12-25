@@ -283,3 +283,35 @@ def car(shape, heading):
 
 # The other headings are quarter turns of these. sprites.c makes them.
 save_strip("car.png", [car(s, h) for s in (SEDAN, SPORTS, VAN) for h in range(4)])
+
+
+# In the order of CRATE_KINDS in make_city.py
+CRATE_ICONS = (
+    ("........", "#######.", "########", "..##....", ".##.....", ".##....."),   # pistol
+    ("########", "#######.", ".##.##..", ".##.##..", "....##..", "....##.."),   # uzi
+    ("......##", ".....###", "#..###..", ".###....", "..##....", ".#..#..."),   # rocket
+    ("...#....", "..##..#.", ".####.#.", ".#######", ".###.##.", "..###..."),   # flame
+    ("##....##", "########", ".######.", ".######.", ".######.", ".######."),   # armour
+    ("...##...", "...##...", ".######.", ".######.", "...##...", "...##..."),   # health
+    ("########", "#..##..#", "#.####.#", "#.####.#", "#..##..#", "########"),   # bribe
+    (".##.##..", "#######.", "#######.", ".#####..", "..###...", "...#...."),   # life
+    (".######.", "#..##..#", "#..##..#", "########", ".######.", ".#.##.#."),   # frenzy
+)
+CRATE_COLORS = ((222, 222, 230), (222, 222, 230), (247, 132, 24), (247, 132, 24), (57, 107, 206),
+                (239, 99, 90), (82, 148, 99), (239, 99, 90), (255, 255, 255))
+
+
+def crate(number):
+    def color(x, y):
+        edge = min(x, y, 11 - x, 11 - y)
+        if edge == 0:
+            return (66, 41, 24)
+        if edge == 1 and not 2 <= y <= 9:
+            return (148, 99, 57)
+        if 3 <= y <= 8 and 2 <= x <= 9 and CRATE_ICONS[number][y - 3][x - 2] == "#":
+            return CRATE_COLORS[number]
+        return (24, 24, 24) if edge > 1 else (148, 99, 57)
+    return tile(color, 12)
+
+
+save_strip("crate.png", [crate(n) for n in range(len(CRATE_ICONS))])

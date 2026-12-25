@@ -3,7 +3,7 @@ DESCRIPTION = "GTA-CE"
 
 CFLAGS = -Wall -Wextra -Oz
 
-GFX_C = src/gfx/palette.c src/gfx/tileset.c src/gfx/person.c src/gfx/car.c
+GFX_C = src/gfx/palette.c src/gfx/tileset.c src/gfx/person.c src/gfx/car.c src/gfx/crate.c
 EXTRA_C_SOURCES = $(GFX_C)
 EXTRA_HEADERS = src/gfx/gfx.h src/gfx/places.h
 EXTRA_CLEAN = rm -f src/gfx/*.c src/gfx/*.h src/gfx/*.lst
@@ -17,7 +17,7 @@ build: check-size
 check-size: target
 	$(Q)sh tools/check-size.sh $(BINDIR)/$(TARGETOBJ) 49152
 
-src/gfx/gfx.h: src/gfx/convimg.yaml src/gfx/tileset.png src/gfx/person.png src/gfx/car.png
+src/gfx/gfx.h: src/gfx/convimg.yaml src/gfx/tileset.png src/gfx/person.png src/gfx/car.png src/gfx/crate.png
 	$(Q)cd src/gfx && $(CONVIMG) -l 2
 	$(Q)touch $@
 
