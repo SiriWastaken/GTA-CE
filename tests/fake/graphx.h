@@ -1,5 +1,6 @@
 /* Just enough of graphx to run render.c on the host. The drawing functions are
  * in test_render.c. This says nothing about speed or real hardware. */
+#pragma once
 #include <stdint.h>
 
 #define GFX_LCD_WIDTH 320
