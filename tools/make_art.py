@@ -14,27 +14,27 @@ SIZE = 16
 CLEAR = (255, 0, 255)  # palette index 0 in convimg.yaml
 
 
-def save_sheet(name, tiles, columns):
-    rows = math.ceil(len(tiles) / columns)
+def save_strip(name, tiles):
+    """Writes square tiles below each other."""
+    size = len(tiles[0])
     raw = bytearray()
-    for y in range(rows * SIZE):
+    for row in (row for tile in tiles for row in tile):
         raw.append(0)
-        for x in range(columns * SIZE):
-            tile = tiles[y // SIZE * columns + x // SIZE]
-            raw += bytes(tile[y % SIZE][x % SIZE])
+        for color in row:
+            raw += bytes(color)
 
     def chunk(kind, data):
         body = kind + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
-    header = struct.pack(">IIBBBBB", columns * SIZE, rows * SIZE, 8, 2, 0, 0, 0)
+    header = struct.pack(">IIBBBBB", size, size * len(tiles), 8, 2, 0, 0, 0)
     (OUT / name).write_bytes(
         b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
         + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
 
 
-def tile(color):
-    return [[color(x, y) for x in range(SIZE)] for y in range(SIZE)]
+def tile(color, size=SIZE):
+    return [[color(x, y) for x in range(size)] for y in range(size)]
 
 
 def speckle(seed, base, other, count):
@@ -142,7 +142,7 @@ tiles = [
     *roofs[2],
     *[over(r[4], vent) for r in roofs],
 ]
-save_sheet("tileset.png", tiles, 1)
+save_strip("tileset.png", tiles)
 
 
 def person(heading, frame):
@@ -171,4 +171,37 @@ def person(heading, frame):
     return tile(color)
 
 
-save_sheet("player.png", [person(h, f) for h in range(8) for f in range(3)], 3)
+save_strip("player.png", [person(h, f) for h in range(8) for f in range(3)])
+
+
+CAR_SIZE = 26
+# render.c looks for these three to make the other colours.
+PAINT, PAINT_DARK, PAINT_LIGHT = (49, 82, 181), (33, 57, 123), (90, 123, 214)
+
+
+def car(heading):
+    """A car seen from above. Heading 0 is up, 16 headings clockwise."""
+    angle = math.radians(heading * 22.5)
+    middle = (CAR_SIZE - 1) / 2
+
+    def color(px, py):
+        dx, dy = px - middle, py - middle
+        x = abs(dx * math.cos(angle) + dy * math.sin(angle))
+        y = -dx * math.sin(angle) + dy * math.cos(angle)
+        if x > 6 or abs(y) > 11 or x > 4.6 and abs(y) > 10:
+            return CLEAR
+        if y < -9.6 and x > 2.8:
+            return (255, 239, 165)              # headlights
+        if y > 9.6 and x > 2.8:
+            return (206, 33, 33)                # tail lights
+        if x > 5 or abs(y) > 10:
+            return PAINT_DARK
+        if -5.5 < y < -2.5 or 5 < y < 7:
+            return (24, 33, 49)                 # windscreens
+        if -2.5 <= y <= 5:
+            return PAINT if x < 3.8 else (24, 33, 49)
+        return PAINT_LIGHT if x < 1 and y < 0 else PAINT
+    return tile(color, CAR_SIZE)
+
+
+save_strip("car.png", [car(h) for h in range(16)])
