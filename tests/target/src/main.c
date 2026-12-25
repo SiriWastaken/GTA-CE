@@ -1,6 +1,7 @@
 /* Plays the game with made-up keys and prints checksums of everything in it. The
  * same file is built for this computer and for the calculator. Different output
  * means a 24-bit overflow, something uninitialised or a compiler bug. */
+#include <stdlib.h>
 #ifdef __ez80__
 #include <ti/screen.h>
 #else
@@ -16,12 +17,14 @@
 #include "../../../src/vehicle.h"
 #include "../../../src/wanted.h"
 
+int test_missions(void); /* in missions.c */
+
 #define ROUNDS 24
 #define ROUND_STEPS 150
 
 static uint16_t seed = 1, sum;
 
-static uint8_t random(void)
+static uint8_t dice(void)
 {
     seed = seed * 25173u + 13849u;
     return seed >> 8;
@@ -64,6 +67,15 @@ static void add_everything(void)
     }
 }
 
+void say(const char *line)
+{
+#ifdef __ez80__
+    os_PutStrFull(line);
+#else
+    printf("on screen: %s\n", line);
+#endif
+}
+
 static void print(uint8_t round)
 {
     char line[] = "00 0000 ";
@@ -72,11 +84,17 @@ static void print(uint8_t round)
     for (uint8_t i = 0; i < 4; i++) {
         line[3 + i] = "0123456789ABCDEF"[sum >> (12 - 4 * i) & 15];
     }
-#ifdef __ez80__
-    os_PutStrFull(line);
-#else
-    printf("on screen: %s\n", line);
-#endif
+    say(line);
+}
+
+void failed(int line)
+{
+    char text[] = "failed in line 000";
+    text[15] += line / 100;
+    text[16] += line / 10 % 10;
+    text[17] += line % 10;
+    say(text);
+    exit(1);
 }
 
 int main(void)
@@ -92,12 +110,12 @@ int main(void)
             wanted_raise(1 + round % WANTED_MAX);
         }
         for (uint8_t i = 0; i < ROUND_STEPS; i++) {
-            if (!(random() & 15)) {
-                controls.dx = random() % 3 - 1;
-                controls.dy = random() & 3 ? -1 : 1;
-                controls.fire = random() & 1;
+            if (!(dice() & 15)) {
+                controls.dx = dice() % 3 - 1;
+                controls.dy = dice() & 3 ? -1 : 1;
+                controls.fire = dice() & 1;
             }
-            controls.use = !(random() & 31);
+            controls.use = !(dice() & 31);
             game_step(&controls);
             if (game_state() == GAME_OVER) {
                 game_init();
@@ -108,5 +126,8 @@ int main(void)
         }
         print(round);
     }
+    test_missions();
+    add_everything();
+    print(ROUNDS);
     return 0;
 }
