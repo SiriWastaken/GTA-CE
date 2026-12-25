@@ -27,9 +27,17 @@ $(GFX_C): src/gfx/gfx.h ;
 src/map_data.c: assets/maps/test.csv
 	$(Q)$(CONVBIN) -l 2 -j csv -k c -i $< -o $@ -n map_tiles
 
-.PHONY: check
-check: src/map_data.c
+HOSTCC = cc -std=c11 -Wall -Wextra -g -O1 -fsanitize=address,undefined -Itests/fake
+HOST_SOURCES = src/world.c src/player.c src/map_data.c
+
+# "make -j2 check" runs both at once
+.PHONY: check test_walk test_render
+check: test_walk test_render
+test_walk: $(HOST_SOURCES)
 	$(Q)$(call MKDIR,$(OBJDIR))
-	$(Q)cc -std=c11 -Wall -Wextra -g -fsanitize=address,undefined \
-		tests/test_walk.c src/world.c src/player.c src/map_data.c -o $(OBJDIR)/test_walk
+	$(Q)$(HOSTCC) tests/test_walk.c $(HOST_SOURCES) -o $(OBJDIR)/test_walk
 	$(Q)$(OBJDIR)/test_walk
+test_render: $(HOST_SOURCES) $(GFX_C)
+	$(Q)$(call MKDIR,$(OBJDIR))
+	$(Q)$(HOSTCC) tests/test_render.c $(HOST_SOURCES) $(GFX_C) -o $(OBJDIR)/test_render
+	$(Q)$(OBJDIR)/test_render
