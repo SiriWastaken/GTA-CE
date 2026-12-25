@@ -20,6 +20,7 @@ Figures carry one of three labels:
 | Asset tools | `convimg` for sprites, tilesets and palettes; `convbin` for AppVars and programs | Measured |
 | Test runner | `cemu-autotester`, which replays keys and compares memory CRCs | Measured |
 | Emulator | CEmu app not installed, no calculator ROM found | Measured |
+| Test calculator | TI-84 Plus CE-T Python Edition, OS 5.8.2, arTIfiCE and CE libraries installed | Reported by its owner |
 
 Two of the shipped examples (`hello_world` and `graphx/tilemap`) compile and link
 here. **No program has been run.** Running one needs CEmu with a ROM, or a real
