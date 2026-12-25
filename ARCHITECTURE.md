@@ -230,8 +230,9 @@ A single buffer would free 76,800 bytes but show tearing and flicker.
 `LDIR`, which spends most of its time on instruction fetches. `src/tile_row.S` instead
 draws one row of pixels across all visible tiles with unrolled 24-bit loads and pushes,
 and takes about 15 ms. It borrows the stack pointer, which is safe because interrupts
-stay off for the whole program. The C version is in the host test, which compares the
-two in meaning: no gaps at any camera position.
+stay off for the whole program. The host test uses a C stand-in to check that
+the view has no gaps at any camera position; the assembly itself is checked by looking at
+emulator screenshots.
 
 `render` keeps the visible tile numbers in a 21×15 view map, filled only when the camera
 crosses a tile boundary.
