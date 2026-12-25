@@ -77,3 +77,62 @@ static void walk(int dx, int dy)
         player.y = y;
     }
 }
+
+static void get_in(void)
+{
+    uint8_t car = vehicle_near(player.x, player.y, REACH, VEHICLE_NONE);
+
+    if (car == VEHICLE_NONE) {
+        return;
+    }
+    vehicle_t *v = vehicle_get(car);
+    v->driver = DRIVER_PLAYER;
+    v->speed = 0;
+    player.vehicle = car;
+    player.stride = 0;
+}
+
+/* Steps out on the first free side: left, right, behind, then in front. */
+static void get_out(void)
+{
+    static const uint8_t sides[4] = { 192, 64, 128, 0 };
+    vehicle_t *v = vehicle_get(player.vehicle);
+
+    if (abs(v->speed) > EXIT_SPEED) {
+        return;
+    }
+    for (uint8_t i = 0; i < 4; i++) {
+        uint8_t angle = v->angle + sides[i];
+        uint8_t distance = i < 2 ? 14 : 19;
+        int x = v->x + angle_x(angle) * distance * 2;
+        int y = v->y + angle_y(angle) * distance * 2;
+        if (!world_blocked(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL, HALF_SIZE) &&
+            vehicle_near(x, y, CAR_RADIUS, player.vehicle) == VEHICLE_NONE) {
+            v->driver = DRIVER_NONE;
+            player.vehicle = VEHICLE_NONE;
+            player.x = x;
+            player.y = y;
+            player.heading = (uint8_t)(angle + 16) >> 5;
+            return;
+        }
+    }
+}
+
+void player_step(const controls_t *controls)
+{
+    if (controls->use) {
+        if (player.vehicle == VEHICLE_NONE) {
+            get_in();
+        } else {
+            get_out();
+        }
+    }
+    if (player.vehicle == VEHICLE_NONE) {
+        walk(controls->dx, controls->dy);
+        return;
+    }
+    vehicle_drive(player.vehicle, -controls->dy, controls->dx);
+    const vehicle_t *v = vehicle_get(player.vehicle);
+    player.x = v->x;
+    player.y = v->y;
+}
