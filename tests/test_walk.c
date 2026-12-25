@@ -67,6 +67,6 @@ int main(void)
     test_map();
     test_walls();
     test_wander();
-    puts("ok");
+    puts("walk ok");
     return 0;
 }
