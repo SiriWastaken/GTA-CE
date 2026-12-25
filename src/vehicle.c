@@ -145,3 +145,52 @@ static void move(uint8_t index)
         bounce(v);
     }
 }
+
+void vehicle_drive(uint8_t index, int throttle, int steer)
+{
+    vehicle_t *v = &vehicles[index];
+    const handling_t *h = &handling[v->kind];
+
+    if (throttle > 0) {
+        v->speed += v->speed < 0 ? h->brake : h->acceleration;
+        if (v->speed > h->top_speed) {
+            v->speed = h->top_speed;
+        }
+    } else if (throttle < 0) {
+        v->speed -= v->speed > 0 ? h->brake : h->acceleration;
+        if (v->speed < -h->top_speed / 3) {
+            v->speed = -h->top_speed / 3;
+        }
+    } else if (abs(v->speed) <= 8) {
+        v->speed = 0;
+    } else {
+        v->speed -= v->speed > 0 ? 8 : -8;
+    }
+
+    if (steer && v->speed) {
+        /* Slow cars turn less, and reversing swaps the direction. */
+        int speed = abs(v->speed);
+        int turn = speed >= 512 ? h->turn : h->turn * speed / 512 + 1;
+        uint8_t angle = v->angle + ((steer > 0) == (v->speed > 0) ? turn : -turn);
+        if (fits(v->x, v->y, angle)) {
+            v->angle = angle;
+        }
+    }
+
+    /* At most 1500 * 127, so this fits in 24 bits. */
+    v->vx += (v->speed * angle_x(v->angle) / 128 - v->vx) * h->grip / 8;
+    v->vy += (v->speed * angle_y(v->angle) / 128 - v->vy) * h->grip / 8;
+    if (v->vx || v->vy) {
+        move(index);
+    }
+}
+
+void vehicle_step_empty(void)
+{
+    for (uint8_t i = 0; i < VEHICLE_COUNT; i++) {
+        vehicle_t *v = &vehicles[i];
+        if (v->driver == DRIVER_NONE && (v->speed || v->vx || v->vy)) {
+            vehicle_drive(i, 0, 0);
+        }
+    }
+}
