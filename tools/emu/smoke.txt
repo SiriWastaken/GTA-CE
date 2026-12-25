@@ -1,3 +1,7 @@
+run 2000
+press enter
+run 100
+release enter
 run 1500
 press right
 run 1400
@@ -29,4 +33,9 @@ release alpha
 run 500
 shot foot.ppm
 press clear
+run 100
+release clear
 run 300
+shot pause.ppm
+press clear
+run 800
