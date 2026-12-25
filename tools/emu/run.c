@@ -61,3 +61,56 @@ asic_rev_t gui_handle_reset(const boot_ver_t *boot, asic_rev_t loaded, asic_rev_
     /* Old calculators have slower flash. */
     return getenv("OLD_FLASH") ? ASIC_REV_PRE_A : ASIC_REV_M;
 }
+
+static uint32_t read24(uint32_t address)
+{
+    return mem_peek_byte(address) | mem_peek_byte(address + 1) << 8 | mem_peek_byte(address + 2) << 16;
+}
+
+static void write24(uint32_t address, uint32_t value)
+{
+    for (int i = 0; i < 3; i++) {
+        mem_poke_byte(address + i, value >> 8 * i);
+    }
+}
+
+static uint32_t argument(int n) { return read24(REG.SPL + 3 + 3 * n); }
+
+static void read_name(uint32_t address, char name[9])
+{
+    memset(name, 0, 9);
+    for (int i = 0; i < 8 && (name[i] = mem_peek_byte(address + i)); i++) {
+    }
+}
+
+static int find_var(const char *name, uint8_t type)
+{
+    for (int i = 0; i < var_count; i++) {
+        if (vars[i].type == type && !strcmp(vars[i].name, name)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void fail(const char *why, uint32_t address)
+{
+    printf("FAIL %s %06x\n", why, address);
+    state = FAILED;
+    cpu_set_signal(CPU_SIGNAL_EXIT);
+}
+
+static void copy(uint32_t to, uint32_t from, uint32_t size)
+{
+    uint8_t *data = malloc(size);
+    for (uint32_t i = 0; i < size; i++) data[i] = mem_peek_byte(from + i);
+    for (uint32_t i = 0; i < size; i++) mem_poke_byte(to + i, data[i]);
+    free(data);
+    cpu.cycles += 60 + size * (from < 0xD00000 ? 12 : 7);
+}
+
+static void fill(uint32_t to, uint8_t value, uint32_t size)
+{
+    for (uint32_t i = 0; i < size; i++) mem_poke_byte(to + i, value);
+    cpu.cycles += 60 + size * 7;
+}
