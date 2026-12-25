@@ -167,8 +167,9 @@ static void draw_title(const char *text, uint8_t color)
 {
     gfx_SetTextScale(4, 4);
     int x = (GFX_LCD_WIDTH - (int)gfx_GetStringWidth(text)) / 2;
-    gfx_SetTextFGColor(COLOR_BLACK);
-    gfx_PrintStringXY(text, x + 3, 93);
+    /* Large text is slow, so a black band makes it readable and not a shadow. */
+    gfx_SetColor(COLOR_BLACK);
+    gfx_FillRectangle_NoClip(0, 84, GFX_LCD_WIDTH, 42);
     gfx_SetTextFGColor(color);
     gfx_PrintStringXY(text, x, 90);
     gfx_SetTextFGColor(COLOR_WHITE);
