@@ -1,22 +1,32 @@
 # GTA-CE memory budget
 
-This is the budget for the full game. "Measured" figures come from building a throwaway probe with
-toolchain v15.0. It declared the pools below and linked `graphx`, `keypadc` and
-`fileioc`. It was compiled but not run.
+## Measured now
 
-## Phase 1 so far
+From the built program, not counting libraries:
 
-Measured from the built program, not counting libraries:
-
-| Item | Bytes |
+| Program image (user memory) | Bytes |
 |---|---|
-| Program image | 18,835 of 49,152 |
-| of which tiles, player and map | 32 × 258, 24 × 258 and 1,024 |
-| BSS | 51 of 60,690 |
+| Tiles, 45 × 256 | 11,520 |
+| Car, 16 headings | 5,224 |
+| Person, 25 frames | 3,251 |
+| Code, tables and the rest | 14,861 |
+| **Total** | **34,856 of 49,152** |
 
-The art and map are linked into the program for now. The image runs from RAM, so
-tile drawing speed should match the planned BSS copy. They move to AppVars in
-Phase 2.
+| Static memory (BSS) | Owner | Bytes |
+|---|---|---|
+| Recoloured sprites | `sprites` | 23,000 |
+| Sprite pointers | `sprites` | 444 |
+| Chunks, 16 × 256, and their IDs | `world` | 4,112 |
+| View map, 21 × 15 | `render` | 315 |
+| People, 24 × 11 | `npc` | 264 |
+| Cars, 12 × 21 | `vehicle` | 252 |
+| Everything else | | 77 |
+| **Total** | | **28,464 of 60,690** |
+
+The map takes 4 × 16,390 bytes in the archive and 4,112 bytes in RAM.
+
+The rest of this file is the budget made before Phase 1. Its pools are upper limits for
+the finished game.
 
 ## Memory map
 
@@ -40,7 +50,7 @@ excluding VRAM, but the game cannot use all of it.
 - **LCD cursor memory is not spare.** `graphx` runs its fast screen-fill code there.
 - **The heap is what BSS leaves over.** We do not plan to use it.
 
-## Static pools (BSS)
+## Planned static pools (BSS)
 
 | Pool | Owner | Calculation | Bytes |
 |---|---|---|---|
@@ -58,7 +68,7 @@ excluding VRAM, but the game cannot use all of it.
 | **Total** | | | **45,836** |
 | **Unallocated** | | 60,690 − 45,836 | **14,854** |
 
-Measured: the probe's `.bss` section is exactly 45,836 bytes. The unallocated part
+Measured by compiling a throwaway probe with these pools: its `.bss` section is exactly 45,836 bytes. The unallocated part
 covers the HUD, missions, input and mistakes in this estimate.
 
 Graphics take 81% of the total. The entire chunk pool takes 9%. Saving memory
@@ -84,7 +94,7 @@ libraries, which shows only that the baseline is small.
 | Item | Estimate |
 |---|---|
 | Program | Up to 48 KB |
-| Map, four AppVars | About 74 KB raw |
+| Map, four AppVars | 65,560 bytes |
 | Tiles, sprites, palettes | About 100 KB |
 | Saves, two copies | Under 5 KB |
 | **Total** | **About 230 KB** |
@@ -103,9 +113,8 @@ Tested by building deliberately oversized programs:
 
 Rules:
 
-1. Pool sizes live in `config.h`, with `_Static_assert` on every pooled struct.
-2. A change to a pool updates this file in the same commit.
-3. The size report comes from the built `.obj`, not from hand arithmetic.
+1. A change to a pool updates this file in the same commit.
+2. The size report comes from the built `.obj`, not from hand arithmetic.
 
 ## If memory runs short
 
