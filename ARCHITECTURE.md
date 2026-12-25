@@ -379,7 +379,7 @@ Missions start as constant C tables. MiniJVM-CE stays a separate project.
 
 | Level | Covers | Needs |
 |---|---|---|
-| Host tests | Logic of chunk slots, tile lookup and collision | clang, available now |
+| Host tests | Tile lookup, collision, and that the view has no gaps at any camera position (`make check`) | clang, available now |
 | Build check | Program image and BSS size against the budget | Toolchain, available now |
 | Compile-time asserts | Struct sizes and 24-bit ranges, target build only | Toolchain, available now |
 | Emulator | Scripted keys and screen CRCs with `cemu-autotester` | A ROM |
