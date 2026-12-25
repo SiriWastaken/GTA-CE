@@ -57,3 +57,14 @@ calculator. That is the normal arrangement for CE games.
 | 320×240 LCD, 8bpp palette mode, 153,600 bytes of VRAM | Exactly two 8bpp buffers | Documented |
 | Archive is memory-mapped and readable by pointer | Map data can be read in place | Documented |
 | Programs cannot write flash directly | Saves go through the OS | Documented |
+
+### Flash speed depends on the calculator's age
+
+| Revision | Flash read cost |
+|---|---|
+| Before M (parallel flash) | 10 cycles with the OS default setting |
+| M and later, from 2019 (serial flash, 8 KB cache) | 2 to 3 cycles on a hit, about 195 to 201 on a miss |
+
+Code that is fast on one can be slow on the other. Pixels drawn every frame
+therefore live in RAM, where the cost is the same on both. Both kinds should be
+tested before release.
