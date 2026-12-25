@@ -23,16 +23,19 @@ npc_t *npc_get(uint8_t index)
     return &npcs[index];
 }
 
-static bool within(const npc_t *n, int x, int y, uint8_t range)
+/* limit is in 1/256 pixel. One unsigned test per axis is faster than two. */
+static inline bool within(const npc_t *n, int x, int y, int limit)
 {
-    int limit = range * UNITS_PER_PIXEL;
-    return abs(n->x - x) < limit && abs(n->y - y) < limit;
+    return (unsigned)(n->x - x + limit) < (unsigned)limit * 2 &&
+           (unsigned)(n->y - y + limit) < (unsigned)limit * 2;
 }
 
 bool npc_near(int x, int y, uint8_t range)
 {
+    int limit = range * UNITS_PER_PIXEL;
+
     for (uint8_t i = 0; i < NPC_COUNT; i++) {
-        if (npcs[i].state != NPC_FREE && npcs[i].state != NPC_DEAD && within(&npcs[i], x, y, range)) {
+        if (npcs[i].state != NPC_FREE && npcs[i].state != NPC_DEAD && within(&npcs[i], x, y, limit)) {
             return true;
         }
     }
@@ -54,10 +57,12 @@ static void flee(npc_t *n, int x, int y)
 
 void npc_scare(int x, int y, uint8_t range)
 {
+    int limit = range * UNITS_PER_PIXEL;
+
     for (uint8_t i = 0; i < NPC_COUNT; i++) {
         npc_t *n = &npcs[i];
         if ((n->state == NPC_WALK || n->state == NPC_WAIT) && n->look != LOOK_POLICE &&
-            within(n, x, y, range)) {
+            within(n, x, y, limit)) {
             flee(n, x, y);
         }
     }
@@ -68,12 +73,13 @@ npc_hits_t npc_hit(int x, int y, uint8_t range, bool kill)
     /* Not static, this compiles to code that starts counting at 5 or 6
      * (ez80-clang 19.1.0). tests/target compares the two builds. */
     static npc_hits_t hits;
+    int limit = range * UNITS_PER_PIXEL;
 
     hits.people = hits.police = 0;
     for (uint8_t i = 0; i < NPC_COUNT; i++) {
         npc_t *n = &npcs[i];
         if (n->state == NPC_FREE || n->state == NPC_DEAD || (n->state == NPC_DOWN && !kill) ||
-            !within(n, x, y, range)) {
+            !within(n, x, y, limit)) {
             continue;
         }
         n->state = kill ? NPC_DEAD : NPC_DOWN;

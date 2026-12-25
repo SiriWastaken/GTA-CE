@@ -84,14 +84,14 @@ uint8_t vehicle_near(int x, int y, uint8_t range, uint8_t skip)
         if (v->driver == DRIVER_FREE || i == skip) {
             continue;
         }
-        int dx = abs(v->x - x);
-        if (dx > limit) {
+        /* One unsigned test per axis is faster than two. */
+        int dx = v->x - x, dy = v->y - y;
+        if ((unsigned)(dx + limit) > (unsigned)limit * 2 ||
+            (unsigned)(dy + limit) > (unsigned)limit * 2) {
             continue;
         }
-        int dy = abs(v->y - y);
-        if (dy > limit) {
-            continue;
-        }
+        dx = abs(dx);
+        dy = abs(dy);
         /* Close enough to the real distance, without a square root. */
         int distance = dx > dy ? dx + dy / 2 : dy + dx / 2;
         if (distance < best) {
