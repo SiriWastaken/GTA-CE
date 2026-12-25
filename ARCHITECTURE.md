@@ -318,30 +318,17 @@ The headers in `src/` document each function. [MEMORY.md](MEMORY.md) has the siz
 | `vehicle`, `npc`, `traffic` | Number of entities near each other |
 | `render` | Pixel copying |
 
-## 4. Proposed project structure
-
-Directories are created when their first real file arrives.
+## 4. Project structure
 
 ```text
 GTA-CE/
 ├── makefile
 ├── README.md  ARCHITECTURE.md  MEMORY.md
-├── src/
-│   ├── main.c
-│   ├── config.h          pool sizes and world constants
-│   ├── input.c/.h
-│   ├── storage.c/.h      Phase 2
-│   ├── world.c/.h
-│   ├── player.c/.h
-│   ├── vehicle.c/.h      Phase 3
-│   ├── npc.c/.h          Phase 4
-│   ├── mission.c/.h      Phase 5
-│   ├── save.c/.h         Phase 5
-│   ├── render.c/.h
-│   └── gfx/              convimg.yaml and source PNGs
-├── assets/maps/          editable map sources
-├── tests/                host tests for world and game logic
-└── tools/                environment check, map converter
+├── src/                  the modules listed in 3.1, and tile_row.S
+│   └── gfx/              convimg.yaml and PNGs
+├── tests/                host tests, with fakes for the calculator headers
+└── tools/                environment and size checks, art and city generators
+    └── emu/              emulator runner
 ```
 
 ## 5. Other decisions
@@ -357,7 +344,7 @@ speed on older parallel-flash units would all need checking first.
 ### C first, assembly by exception
 
 Assembly is allowed only for a loop that profiling identifies, with the C version
-kept for comparison and testing.
+kept for comparison and testing. `src/tile_row.S` is the only case so far.
 
 ### No scripting VM
 
@@ -365,27 +352,28 @@ Missions start as constant C tables. MiniJVM-CE stays a separate project.
 
 ## 6. Testing
 
-| Level | Covers | Needs |
-|---|---|---|
-| Host tests | Tile lookup, collision, and that the view has no gaps at any camera position (`make check`) | clang, available now |
-| Build check | Program image and BSS size against the budget | Toolchain, available now |
-| Compile-time asserts | Struct sizes and 24-bit ranges, target build only | Toolchain, available now |
-| Emulator | Scripted keys and screen CRCs with `cemu-autotester` | A ROM |
-| Calculator | Real speed, both flash types, long sessions | Hardware |
+| Level | Covers |
+|---|---|
+| Host tests, `make check` | Tiles, collision, driving, and 20 random games with checks on every person and car after every step |
+| Build check | Program image and BSS size against the budget |
+| Emulator, `make emu` | The real program and libraries, screenshots, frame times, clean exit |
+| Calculator | Real speed, the OS, long sessions |
+
+The emulator runner has no calculator ROM. It imitates the few ROM routines we call, so
+it cannot show problems between the game and the real OS.
 
 Desktop `int` is 32 bits, so a host test cannot reveal a 24-bit overflow.
 
 A feature is called working only after it has run in the emulator or on a
-calculator. Frame-rate claims need a real calculator.
+calculator. Frame-rate claims say which of the two they come from.
 
 ## 7. Technical risks
 
 | Risk | Effect | Response |
 |---|---|---|
-| Every run needs a person with the calculator | Slow feedback, no scripted hardware tests | Keep logic testable on the host; show timings on screen |
-| Drawing is slower than estimated | Under 20 fps | Measure first in Phase 1; then shrink the play area or write an assembly tile loop |
+| Calculator runs need a person | Slow feedback on real hardware | Host tests, emulator, timings on screen |
 | Tile and sprite art outgrows RAM | BSS overflow | Cap the tileset at 96; swap tilesets by district, with only shared tiles near borders; draw rare sprites from flash |
-| Rotated vehicle sprites are large | 16 headings of one 24×24 car take 9,248 bytes | Derive headings by flipping and rotating a few originals |
+| Rotated vehicle sprites are large | 16 headings of one car take 5,224 bytes | One shape in several paint colours; flip headings if more shapes are needed |
 | Free user RAM varies | Program will not start | Keep the image under 48 KB and document the free RAM needed |
 | AppVar pointer goes stale | Crash or corrupt map | Only `storage` holds pointers, and it refreshes them |
 
@@ -396,25 +384,10 @@ community tool [arTIfiCE](https://github.com/YvanTT/arTIfiCE/releases): its auth
 recommend v2.1 for OS 5.8.4 and earlier, and v3 only for 5.8.5. A future OS update
 could close this again, so the README must tell players to check before updating.
 
-## 8. Phase 1 proposal
+## 8. Next: Phase 5
 
-Four steps, each of which builds and can be tested:
-
-1. Makefile, program skeleton, clean exit, size check.
-2. A 32×32 tile test map with camera scrolling and an on-screen frame time.
-3. Player movement and animation.
-4. Tile collision, with host tests.
-
-The renderer comes before gameplay because the frame-time estimate is the least
-certain number in this document. Chunk streaming stays out until Phase 2.
-
-## 9. Decisions for review
-
-1. Direct-mapped 4×4 chunk pool instead of LRU.
-2. 16-pixel tiles, 16×16-tile chunks, a 256×256-tile first city.
-3. Full redraw every frame, with a 30 fps target and a 20 fps minimum.
-4. 96 tiles in RAM at once.
-5. `.8xp` program with the standard CE libraries.
+Missions as constant C tables, a small objective display, and saves as described in 3.8
+and 3.13.
 
 ## Sources
 
