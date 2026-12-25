@@ -27,3 +27,11 @@ bool storage_open(void)
     }
     return true;
 }
+
+void storage_read_chunk(uint8_t cx, uint8_t cy, uint8_t *dst)
+{
+    const uint8_t *district = districts[cy / DISTRICT_CHUNKS * 2 + cx / DISTRICT_CHUNKS];
+    uint8_t chunk = cy % DISTRICT_CHUNKS * DISTRICT_CHUNKS + cx % DISTRICT_CHUNKS;
+
+    memcpy(dst, district + chunk * CHUNK_BYTES, CHUNK_BYTES);
+}
