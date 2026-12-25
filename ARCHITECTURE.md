@@ -404,3 +404,11 @@ Four steps, each of which builds and can be tested:
 
 The renderer comes before gameplay because the frame-time estimate is the least
 certain number in this document. Chunk streaming stays out until Phase 2.
+
+## 9. Decisions for review
+
+1. Direct-mapped 4×4 chunk pool instead of LRU.
+2. 16-pixel tiles, 16×16-tile chunks, a 256×256-tile first city.
+3. Full redraw every frame, with a 30 fps target and a 20 fps minimum.
+4. 96 tiles in RAM at once.
+5. `.8xp` program with the standard CE libraries.
