@@ -20,3 +20,15 @@ Phase 0, research and architecture. **There is no game code yet.**
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): environment, design, project layout, risks
 - [MEMORY.md](MEMORY.md): memory map and byte budget
+
+## Setup
+
+1. Install the [CE C/C++ toolchain v15.0](https://github.com/CE-Programming/toolchain/releases/tag/v15.0)
+   in a path without spaces.
+2. Put its `bin` directory on `PATH`, for example `export PATH="$HOME/CEdev/bin:$PATH"`.
+3. Run `sh tools/check-env.sh`. Every line should start with `ok`.
+
+To run the game later, the calculator or emulator also needs the
+[CE libraries v15.0](https://github.com/CE-Programming/libraries/releases/tag/v15.0)
+(`clibs.8xg`). Emulation uses [CEmu](https://github.com/CE-Programming/CEmu/releases)
+and a ROM dumped from a calculator you own. ROMs must not be committed here.
