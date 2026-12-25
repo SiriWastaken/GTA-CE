@@ -389,7 +389,7 @@ calculator. Frame-rate claims need a real calculator.
 |---|---|---|
 | Nothing can be run yet | Phase 1 cannot be verified | Get a ROM dump or calculator before Phase 1 ends |
 | Drawing is slower than estimated | Under 20 fps | Measure first in Phase 1; then shrink the play area or write an assembly tile loop |
-| Tile and sprite art outgrows RAM | BSS overflow | Cap the tileset at 96; swap tilesets by district; draw rare sprites from flash |
+| Tile and sprite art outgrows RAM | BSS overflow | Cap the tileset at 96; swap tilesets by district, with only shared tiles near borders; draw rare sprites from flash |
 | Rotated vehicle sprites are large | 16 headings of one 24×24 car take 9,248 bytes | Derive headings by flipping and rotating a few originals |
 | Free user RAM varies | Program will not start | Keep the image under 48 KB and document the free RAM needed |
 | AppVar pointer goes stale | Crash or corrupt map | Only `storage` holds pointers, and it refreshes them |
