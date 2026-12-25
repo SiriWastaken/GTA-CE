@@ -7,14 +7,16 @@
 #include "config.h"
 #include "gfx/gfx.h"
 #include "player.h"
+#include "sprites.h"
 #include "tile_row.h"
+#include "vehicle.h"
 #include "world.h"
 
 #define VIEW_WIDTH GFX_LCD_WIDTH
 #define VIEW_HEIGHT 224
 #define HUD_HEIGHT (GFX_LCD_HEIGHT - VIEW_HEIGHT)
 
-enum { COLOR_CLEAR, COLOR_BLACK, COLOR_WHITE }; /* fixed in convimg.yaml */
+enum { COLOR_BLACK = 1, COLOR_WHITE }; /* fixed in convimg.yaml */
 
 _Static_assert(sizeof tileset_data == TILE_COUNT * TILE_SIZE * TILE_SIZE, "tileset.png does not match world.h");
 
@@ -32,16 +34,18 @@ static int view_x, view_y; /* top left tile, or -1 if out of date */
 /* Totals over the last STAT_FRAMES frames, in clock ticks. */
 static struct {
     uint8_t frames;
-    clock_t since, tiles, draw;
+    clock_t since, simulation, draw;
 } stats;
+
+static int camera_x, camera_y; /* top left pixel of the screen in the world */
 
 static uint8_t hud_dirty; /* buffers whose HUD is out of date */
 
 void render_init(void)
 {
+    sprites_init();
     gfx_Begin();
     gfx_SetPalette(palette, sizeof_palette, 0);
-    gfx_SetTransparentColor(COLOR_CLEAR);
     gfx_SetClipRegion(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     gfx_SetTextFGColor(COLOR_WHITE);
     gfx_SetDrawBuffer();
@@ -78,7 +82,7 @@ static void update_view(int tile_x, int tile_y)
     }
 }
 
-static void draw_tiles(int camera_x, int camera_y)
+static void draw_tiles(void)
 {
     update_view(camera_x / TILE_SIZE, camera_y / TILE_SIZE);
     const uint8_t *map = view[0];
@@ -108,11 +112,35 @@ static void draw_tiles(int camera_x, int camera_y)
     memset(dst, COLOR_BLACK, TILE_SIZE);
 }
 
-static void draw_player(const player_t *player, int camera_x, int camera_y)
+/* Draws a sprite centred on a world position, if any of it is on screen. */
+static void draw_centered(const gfx_rletsprite_t *sprite, int x, int y, uint8_t size)
 {
-    gfx_TransparentSprite(player_tiles[player->heading * 3 + player_frame()],
-                          player->x / UNITS_PER_PIXEL - camera_x - TILE_SIZE / 2,
-                          player->y / UNITS_PER_PIXEL - camera_y - TILE_SIZE / 2);
+    int left = x / UNITS_PER_PIXEL - camera_x - size / 2;
+    int top = y / UNITS_PER_PIXEL - camera_y - size / 2;
+
+    if (left > -size && left < VIEW_WIDTH && top > -size && top < VIEW_HEIGHT) {
+        gfx_RLETSprite(sprite, left, top);
+    }
+}
+
+static void draw_cars(void)
+{
+    for (uint8_t i = 0; i < VEHICLE_COUNT; i++) {
+        const vehicle_t *v = vehicle_get(i);
+        if (v->driver != DRIVER_FREE) {
+            draw_centered(sprite_car(v->kind, (uint8_t)(v->angle + 8) >> 4), v->x, v->y, CAR_SIZE);
+        }
+    }
+}
+
+static void draw_player(void)
+{
+    const player_t *player = player_get();
+
+    if (player->vehicle == VEHICLE_NONE) {
+        draw_centered(player_tiles[player->heading * 3 + walk_frame(player->stride)],
+                      player->x, player->y, PERSON_SIZE);
+    }
 }
 
 /* Prints ticks / STAT_FRAMES as milliseconds with one decimal. */
@@ -127,17 +155,22 @@ static void print_ms(clock_t ticks)
 /* The HUD changes rarely, so it is redrawn only when dirty. */
 static void draw_hud(void)
 {
-    static clock_t shown_tiles, shown_draw;
+    static clock_t shown_simulation, shown_draw;
     static unsigned shown_fps;
+    static uint8_t shown_vehicle = VEHICLE_NONE;
 
     if (stats.frames == STAT_FRAMES) {
         clock_t now = clock();
         shown_fps = STAT_FRAMES * CLOCKS_PER_SEC / (now - stats.since);
-        shown_tiles = stats.tiles;
+        shown_simulation = stats.simulation;
         shown_draw = stats.draw;
         stats.frames = 0;
-        stats.tiles = stats.draw = 0;
+        stats.simulation = stats.draw = 0;
         stats.since = now;
+        hud_dirty = 2;
+    }
+    if (player_get()->vehicle != shown_vehicle) {
+        shown_vehicle = player_get()->vehicle;
         hud_dirty = 2;
     }
     if (!hud_dirty) {
@@ -147,29 +180,35 @@ static void draw_hud(void)
 
     gfx_SetColor(COLOR_BLACK);
     gfx_FillRectangle_NoClip(0, VIEW_HEIGHT, VIEW_WIDTH, HUD_HEIGHT);
-    gfx_PrintStringXY("TILES ", 4, VIEW_HEIGHT + 4);
-    print_ms(shown_tiles);
-    gfx_PrintString(" MS   DRAW ");
+    gfx_PrintStringXY("SIM ", 4, VIEW_HEIGHT + 4);
+    print_ms(shown_simulation);
+    gfx_PrintString("  DRAW ");
     print_ms(shown_draw);
-    gfx_PrintString(" MS   FPS ");
+    gfx_PrintString("  FPS ");
     gfx_PrintUInt(shown_fps, 1);
+
+    uint8_t vehicle = player_get()->vehicle;
+    if (vehicle != VEHICLE_NONE) {
+        const char *name = vehicle_name(vehicle_get(vehicle)->kind);
+        gfx_PrintStringXY(name, VIEW_WIDTH - 4 - gfx_GetStringWidth(name), VIEW_HEIGHT + 4);
+    }
 }
 
-void render_frame(void)
+void render_frame(clock_t simulation)
 {
-    const player_t *player = player_get();
-    int camera_x = camera_axis(player->x, VIEW_WIDTH);
-    int camera_y = camera_axis(player->y, VIEW_HEIGHT);
+    camera_x = camera_axis(player_get()->x, VIEW_WIDTH);
+    camera_y = camera_axis(player_get()->y, VIEW_HEIGHT);
 
     /* Without this the first draw call waits for the screen, and that wait
      * would be counted as drawing. */
     gfx_Wait();
     clock_t start = clock();
-    draw_tiles(camera_x, camera_y);
-    stats.tiles += clock() - start;
-    draw_player(player, camera_x, camera_y);
+    draw_tiles();
+    draw_player();
+    draw_cars();
     draw_hud();
     stats.draw += clock() - start;
+    stats.simulation += simulation;
     stats.frames++;
     gfx_SwapDraw();
 }
