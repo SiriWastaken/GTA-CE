@@ -77,8 +77,8 @@ tested before release.
 main ── input
   ├──── game ──── player, vehicle, npc, mission
   │                 └──── world ──── storage
-  ├──── render ──── world (read only)
-  └──── save ────── storage
+  ├──── render ──── world and game (read only), storage
+  └──── save ────── world, game, storage
 ```
 
 | Module | Purpose | May include |
@@ -87,8 +87,8 @@ main ── input
 | `storage` | Finds, validates and reads AppVars | `fileioc` |
 | `world` | Chunk pool, tile lookup, collision queries, persistent changes | `storage` |
 | `game` | Entity pools and fixed-step update | `world` |
-| `render` | Camera, tiles, sprites, HUD | `graphx`, read-only game and world state |
-| `save` | Writes and restores persistent state | `storage` |
+| `render` | Camera, tiles, sprites, HUD | `graphx`, `storage`, read-only game and world state |
+| `save` | Writes and restores persistent state | `storage`, `world`, `game` |
 
 Only `render` includes `graphx.h`. Simulation logic can then be compiled and
 tested on the host through a small header that supplies the 24-bit type names.
