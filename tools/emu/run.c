@@ -273,3 +273,118 @@ static void power_on(void)
         }
     }
 }
+
+static void start(const char *path)
+{
+    char name[9];
+    uint8_t type;
+    int size;
+    uint8_t *data = read_file(path, name, &type, &size);
+
+    for (int i = 2; i < size; i++) {
+        mem_poke_byte(PROGRAM_START - 4 + i, data[i]);
+    }
+    write24(PROGRAM_SIZE, size - 4);
+    REG.MBASE = 0xD0;
+    REG.IY = 0xD00080;
+    REG.SPL = STACK_TOP - 3;
+    write24(REG.SPL, EXIT_ADDRESS);
+    cpu.IEF1 = cpu.IEF2 = 0;
+    cpu_flush(PROGRAM_START, true);
+}
+
+static void run(int ms, int *frames)
+{
+    uint32_t shown = lcd.upbase;
+    int last = -1;
+
+    for (int i = 0; i < ms && state == RUNNING; i++) {
+        emu_run(1);
+        if (frames && lcd.upbase != shown) {
+            shown = lcd.upbase;
+            if (last >= 0) frames[i - last < 99 ? i - last : 99]++;
+            last = i;
+        }
+    }
+}
+
+static void screenshot(const char *path)
+{
+    FILE *file = fopen(path, "wb");
+    if (!file) {
+        perror(path);
+        exit(2);
+    }
+    fprintf(file, "P6 320 240 255\n");
+    for (int i = 0; i < 320 * 240; i++) {
+        int index = mem_peek_byte(lcd.upbase + i) * 2;
+        int color = lcd.paletteBytes[index] | lcd.paletteBytes[index + 1] << 8;
+        fputc((color >> 10 & 31) << 3, file);
+        fputc((color >> 5 & 31) << 3, file);
+        fputc((color & 31) << 3, file);
+    }
+    fclose(file);
+}
+
+static void key(const char *name, bool down)
+{
+    static const struct { const char *name; int row, column; } keys[] = {
+        { "down", 7, 0 }, { "left", 7, 1 }, { "right", 7, 2 }, { "up", 7, 3 },
+        { "clear", 6, 6 }, { "2nd", 1, 5 }, { "alpha", 2, 7 },
+    };
+    for (size_t i = 0; i < sizeof keys / sizeof *keys; i++) {
+        if (!strcmp(keys[i].name, name)) {
+            emu_keypad_event(keys[i].row, keys[i].column, down);
+            return;
+        }
+    }
+    fprintf(stderr, "unknown key %s\n", name);
+    exit(2);
+}
+
+int main(int argc, char **argv)
+{
+    char line[256], command[32], value[200], path[512];
+
+    if (argc < 3) {
+        fprintf(stderr, "usage: run CLIBS_DIR program.8xp [file.8xv ...] < script\n");
+        return 2;
+    }
+    power_on();
+    static const char *const libraries[] = { "libload", "graphx", "keypadc" };
+    for (int i = 0; i < 3; i++) {
+        snprintf(path, sizeof path, "%s/%s.8xv", argv[1], libraries[i]);
+        archive(path);
+    }
+    for (int i = 3; i < argc; i++) {
+        archive(argv[i]);
+    }
+    start(argv[2]);
+
+    while (state == RUNNING && fgets(line, sizeof line, stdin)) {
+        if (sscanf(line, "%31s %199s", command, value) != 2) {
+            continue;
+        }
+        if (!strcmp(command, "run")) {
+            run(atoi(value), NULL);
+        } else if (!strcmp(command, "frames")) {
+            int frames[100] = { 0 };
+            run(atoi(value), frames);
+            printf("frame times:");
+            for (int i = 0; i < 100; i++) {
+                if (frames[i]) printf(" %dms x%d", i, frames[i]);
+            }
+            putchar('\n');
+        } else if (!strcmp(command, "shot")) {
+            screenshot(value);
+        } else {
+            key(value, !strcmp(command, "press"));
+        }
+    }
+    if (state == ENDED && REG.SPL == STACK_TOP) {
+        puts("exited cleanly");
+        return 0;
+    }
+    printf("FAIL %s, pc %06x, sp %06x\n", state == RUNNING ? "still running" : "bad exit", REG.PC, REG.SPL);
+    return 1;
+}
