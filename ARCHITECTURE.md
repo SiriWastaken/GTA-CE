@@ -247,3 +247,16 @@ clipping and LCD memory contention. Phase 1 must measure the real figure.
 | Sprites and HUD | 20% |
 | Simulation | 20% |
 | Reserve | 15% |
+
+### 3.11 Main loop
+
+```text
+read keys → update simulation → load chunks if needed → draw → swap
+```
+
+The simulation runs in fixed steps of 1/30 second, timed by the 32,768 Hz clock. If
+drawing falls behind, at most two steps run per frame and the game slows down after
+that. This keeps vehicle physics repeatable and prevents a runaway backlog.
+
+Swapping comes last because `gfx_SwapDraw` does not wait. The next drawing call
+does, so input and simulation use time that would otherwise be spent waiting.
