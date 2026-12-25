@@ -225,3 +225,25 @@ a partly scrolled view needs. The view map is 22×16, which leaves one spare in 
 direction.
 
 A custom assembly tile loop is a Phase 6 option, only if profiling calls for it.
+
+### 3.10 Frame budget
+
+Target: 30 frames per second, or 1,600,000 cycles. Minimum acceptable: 20.
+
+Filling 320×224 pixels, assuming 1 cycle plus one read and one write per byte:
+
+| Pixels come from | Cycles | Time |
+|---|---|---|
+| RAM | 501,760 | 10.5 ms |
+| Parallel flash | 931,840 | 19.4 ms |
+| Serial flash, every read a cache hit | 358,400 to 430,080 | 7.5 to 9.0 ms |
+
+These are **estimated lower bounds**. They leave out per-tile overhead, sprites,
+clipping and LCD memory contention. Phase 1 must measure the real figure.
+
+| Work | Planned share of a 30 fps frame |
+|---|---|
+| Tiles | 45% |
+| Sprites and HUD | 20% |
+| Simulation | 20% |
+| Reserve | 15% |
