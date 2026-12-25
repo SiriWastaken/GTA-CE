@@ -109,3 +109,24 @@ BROWN = ((148, 82, 66), (107, 57, 49), (165, 99, 82))
 GREY = ((115, 123, 140), (82, 90, 107), (132, 140, 156))
 roofs = [[roof(c, r, *colors) for r in range(3) for c in range(3)]
          for colors in (BROWN, GREY)]
+
+# The order must match the tile enum in src/world.h.
+tiles = [
+    grass,
+    over(grass, tuft),
+    tile(lambda x, y: PAVE_LINE if x == 15 or y == 15 else PAVE),
+    road,
+    over(road, lambda x, y: YELLOW if x >= 14 and 4 <= y < 12 else None),
+    over(road, lambda x, y: YELLOW if y >= 14 and 4 <= x < 12 else None),
+    over(road, lambda x, y: WHITE if x % 8 in (2, 3, 4, 5) else None),
+    over(road, lambda x, y: WHITE if y % 8 in (2, 3, 4, 5) else None),
+    tile(wave),
+    sand,
+    over(grass, tree),
+    over(grass, fence),
+    *roofs[0],
+    *roofs[1],
+    over(roofs[0][4], vent),
+    over(roofs[1][4], vent),
+]
+save_sheet("tileset.png", tiles, 8)
