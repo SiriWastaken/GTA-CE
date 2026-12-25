@@ -53,3 +53,14 @@ $(TESTS): $(GFX_C) $(OBJDIR)/city.stamp
 emu: build
 	$(Q)cd $(OBJDIR) && ../tools/emu/build/run ../tools/emu/build/clibs ../$(BINDIR)/GTACE.8xp \
 		$(foreach n,0 1 2 3,../$(BINDIR)/GTAMAP$n.8xv) < ../tools/emu/smoke.txt
+
+# Plays the same game on this computer and on the emulated calculator, and
+# compares checksums. This finds compiler bugs and 24-bit overflows.
+.PHONY: same
+same: build
+	$(Q)$(MAKE) -s -C tests/target
+	$(Q)$(HOSTCC) tests/target/src/main.c $(HOST_SOURCES) $(GFX_C) -o $(OBJDIR)/same
+	$(Q)$(OBJDIR)/same > $(OBJDIR)/same-host.txt
+	$(Q)echo "run 400000" | tools/emu/build/run tools/emu/build/clibs tests/target/bin/GTATEST.8xp \
+		$(MAPS) | grep "on screen" > $(OBJDIR)/same-calculator.txt
+	$(Q)cmp $(OBJDIR)/same-host.txt $(OBJDIR)/same-calculator.txt && echo "same ok"
