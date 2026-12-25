@@ -20,7 +20,7 @@
 
 /* The program carries a quarter of the headings in one colour. The rest is made
  * at the start and lives here. */
-static uint8_t pool[41000];
+static uint8_t pool[43000];
 static uint8_t *pool_next;
 
 static const gfx_rletsprite_t *cars[VEHICLE_KINDS][16];
