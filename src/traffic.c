@@ -34,3 +34,23 @@ static void try_spawn(void)
         }
     }
 }
+
+void traffic_init(void)
+{
+    spawn_allow_on_screen(true);
+    for (uint8_t i = 0; i < 200; i++) {
+        try_spawn();
+    }
+    spawn_allow_on_screen(false);
+}
+
+void traffic_step(void)
+{
+    for (uint8_t i = 0; i < VEHICLE_COUNT; i++) {
+        vehicle_t *v = vehicle_get(i);
+        if (v->driver != DRIVER_FREE && v->driver != DRIVER_PLAYER && spawn_too_far(v->x, v->y)) {
+            v->driver = DRIVER_FREE;
+        }
+    }
+    try_spawn();
+}
