@@ -35,3 +35,14 @@ calculator.
 
 The first three load through LibLoad, so players need the CE libraries on the
 calculator. That is the normal arrangement for CE games.
+
+### Build and debugging
+
+- `make` builds `bin/NAME.8xp` and a `.map` file. `make debug` turns off LTO and
+  enables `dbg_printf`, watchpoints and assertions in CEmu.
+- Run `make clean` when switching between the two. In our test, `make debug` after
+  `make` answered "Nothing to be done" and left the release binary in place.
+- macOS ships GNU Make 3.81, which can miss edits made within the same second as
+  the last build. A clean build avoids this too.
+- The linker prints `.note.GNU-stack` warnings for the toolchain's own files.
+  They also appear for the unmodified examples.
