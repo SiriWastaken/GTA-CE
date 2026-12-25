@@ -68,3 +68,27 @@ calculator. That is the normal arrangement for CE games.
 Code that is fast on one can be slow on the other. Pixels drawn every frame
 therefore live in RAM, where the cost is the same on both. Both kinds should be
 tested before release.
+
+## 3. Design
+
+### 3.1 Modules
+
+```text
+main ── input
+  ├──── game ──── player, vehicle, npc, mission
+  │                 └──── world ──── storage
+  ├──── render ──── world (read only)
+  └──── save ────── storage
+```
+
+| Module | Purpose | May include |
+|---|---|---|
+| `input` | Turns key state into game actions | `keypadc` |
+| `storage` | Finds, validates and reads AppVars | `fileioc` |
+| `world` | Chunk pool, tile lookup, collision queries, persistent changes | `storage` |
+| `game` | Entity pools and fixed-step update | `world` |
+| `render` | Camera, tiles, sprites, HUD | `graphx`, read-only game and world state |
+| `save` | Writes and restores persistent state | `storage` |
+
+Only `render` includes `graphx.h`. Simulation code can then be compiled and tested
+on the host with ordinary clang.
