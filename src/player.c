@@ -1,16 +1,21 @@
 #include "player.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "angle.h"
 #include "config.h"
+#include "message.h"
 #include "npc.h"
+#include "shots.h"
+#include "spawn.h"
 #include "vehicle.h"
+#include "wanted.h"
 #include "world.h"
 
-/* On the pavement between downtown, a park and a car park */
-#define SPAWN_X TILE_CENTER(104)
-#define SPAWN_Y TILE_CENTER(120)
+/* Tile on the pavement between downtown, a park and a car park */
+#define START_X 104
+#define START_Y 120
 #define HALF_SIZE 5 /* pixels */
 
 /* 1/256 pixel per step. The diagonal one is WALK / sqrt(2). */
@@ -22,19 +27,74 @@
 #define EXIT_SPEED 256  /* fastest you can get out at */
 #define HURT_SPEED 400  /* slowest a car can knock somebody over at */
 #define PUNCH_STEPS 8
+#define FUSE_STEPS 150
 
 static player_t player;
 
-const player_t *player_get(void)
+player_t *player_get(void)
 {
     return &player;
 }
 
 void player_init(void)
 {
-    player = (player_t){
-        .x = SPAWN_X, .y = SPAWN_Y, .heading = 4, .vehicle = VEHICLE_NONE,
-    };
+    player = (player_t){ .lives = LIVES_START, .multiplier = 1 };
+    player_place(START_X, START_Y);
+}
+
+void player_place(uint8_t tile_x, uint8_t tile_y)
+{
+    player.x = TILE_CENTER(tile_x);
+    player.y = TILE_CENTER(tile_y);
+    player.heading = 4;
+    player.stride = player.punch = player.reload = 0;
+    player.vehicle = VEHICLE_NONE;
+    player.health = HEALTH_MAX;
+    player.armour = 0;
+    player.weapon = FIST;
+    memset(player.ammo, 0, sizeof player.ammo);
+}
+
+void player_hurt(uint8_t amount)
+{
+    uint8_t absorbed = amount < player.armour ? amount : player.armour;
+
+    player.armour -= absorbed;
+    amount -= absorbed;
+    player.health = amount < player.health ? player.health - amount : 0;
+}
+
+void player_reward(unsigned points)
+{
+    player.money += points * player.multiplier;
+    if (player.money > MONEY_MAX) {
+        player.money = MONEY_MAX;
+    }
+}
+
+void player_killed(npc_hits_t hits)
+{
+    player.kills += hits.people + hits.police;
+    for (; hits.people; hits.people--) {
+        player_reward(50);
+        wanted_crime(HEAT_KILL);
+    }
+    for (; hits.police; hits.police--) {
+        player_reward(200);
+        wanted_crime(HEAT_COP_KILL);
+    }
+}
+
+void player_give(weapon_t weapon, uint8_t ammo)
+{
+    player.ammo[weapon] = ammo > 255 - player.ammo[weapon] ? 255 : player.ammo[weapon] + ammo;
+    player.weapon = weapon;
+}
+
+const char *weapon_name(uint8_t weapon)
+{
+    static const char *const names[WEAPONS] = { "FISTS", "PISTOL", "UZI", "ROCKET", "FLAME" };
+    return names[weapon];
 }
 
 uint8_t walk_frame(uint8_t stride)
@@ -91,11 +151,18 @@ static void get_in(void)
     vehicle_t *v = vehicle_get(car);
     if (v->driver == DRIVER_TRAFFIC) {
         npc_eject(player.x, player.y);
+        wanted_crime(HEAT_THEFT);
+        player_reward(10);
+    } else if (v->driver == DRIVER_POLICE) {
+        npc_spawn(player.x, player.y, LOOK_POLICE);
+        wanted_crime(HEAT_COP_CAR);
+        player_reward(50);
     }
     v->driver = DRIVER_PLAYER;
     v->speed = 0;
     player.vehicle = car;
     player.stride = 0;
+    message_show(vehicle_name(v->kind));
 }
 
 /* Steps out on the first free side: left, right, behind, then in front. */
@@ -129,8 +196,42 @@ static void punch(void)
     uint8_t angle = player.heading * 32;
 
     player.punch = PUNCH_STEPS;
-    if (npc_knock(player.x + angle_x(angle) * 24, player.y + angle_y(angle) * 24, 10)) {
+    npc_hits_t hits =
+        npc_hit(player.x + angle_x(angle) * 24, player.y + angle_y(angle) * 24, 10, false);
+    if (hits.people || hits.police) {
         npc_scare(player.x, player.y, 80);
+        wanted_crime(hits.police ? HEAT_COP_CAR : HEAT_PUNCH);
+        player_reward(10);
+    }
+}
+
+static void next_weapon(void)
+{
+    do {
+        player.weapon = (player.weapon + 1) % WEAPONS;
+    } while (player.weapon != FIST && !player.ammo[player.weapon]);
+}
+
+static void attack(void)
+{
+    if (player.weapon == FIST) {
+        if (!player.punch) {
+            punch();
+        }
+        return;
+    }
+    if (player.reload) {
+        return;
+    }
+    uint8_t angle = player.heading * 32;
+    player.reload = shots_fire(player.weapon, player.x + angle_x(angle) * 16,
+                               player.y + angle_y(angle) * 16, angle, false);
+    npc_scare(player.x, player.y, 90);
+    if (!(spawn_random() & 3)) {
+        wanted_crime(HEAT_SHOT);
+    }
+    if (!--player.ammo[player.weapon]) {
+        player.weapon = FIST;
     }
 }
 
@@ -140,13 +241,16 @@ static void run_people_over(const vehicle_t *v)
         return;
     }
     npc_scare(v->x + v->vx * 16, v->y + v->vy * 16, 40);
-    npc_knock(v->x, v->y, 13);
+    player_killed(npc_hit(v->x, v->y, 13, true));
 }
 
 void player_step(const controls_t *controls)
 {
     if (player.punch) {
         player.punch--;
+    }
+    if (player.reload) {
+        player.reload--;
     }
     if (controls->use) {
         if (player.vehicle == VEHICLE_NONE) {
@@ -155,15 +259,23 @@ void player_step(const controls_t *controls)
             get_out();
         }
     }
+    if (controls->swap) {
+        next_weapon();
+    }
     if (player.vehicle == VEHICLE_NONE) {
         walk(controls->dx, controls->dy);
-        if (controls->punch && !player.punch) {
-            punch();
+        if (controls->fire) {
+            attack();
         }
         return;
     }
     vehicle_drive(player.vehicle, -controls->dy, controls->dx);
-    const vehicle_t *v = vehicle_get(player.vehicle);
+    vehicle_t *v = vehicle_get(player.vehicle);
+    if (controls->fire && v->bomb) {
+        v->bomb = false;
+        v->fuse = FUSE_STEPS;
+        message_show("BOMB ARMED! GET OUT!");
+    }
     player.x = v->x;
     player.y = v->y;
     run_people_over(v);
