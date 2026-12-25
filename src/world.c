@@ -46,3 +46,26 @@ uint8_t world_center(int x, int y)
     }
     return loaded;
 }
+
+uint8_t world_tile_at(int x, int y)
+{
+    if ((unsigned)x >= WORLD_PIXELS || (unsigned)y >= WORLD_PIXELS) {
+        return TILE_WATER;
+    }
+    uint8_t cx = (unsigned)x >> 8, cy = (unsigned)y >> 8;
+    uint8_t slot = SLOT(cx, cy);
+    if (chunk_ids[slot] != CHUNK_ID(cx, cy)) {
+        return TILE_WATER;
+    }
+    return chunks[slot][((uint8_t)y & 0xF0) | (uint8_t)x >> 4];
+}
+
+/* Only corners are tested, so 2 * half must not exceed TILE_SIZE. */
+bool world_blocked(int x, int y, uint8_t half)
+{
+    int left = x - half, right = x + half - 1;
+    int top = y - half, bottom = y + half - 1;
+
+    return tile_solid(world_tile_at(left, top)) || tile_solid(world_tile_at(right, top)) ||
+           tile_solid(world_tile_at(left, bottom)) || tile_solid(world_tile_at(right, bottom));
+}
