@@ -394,7 +394,7 @@ calculator. Frame-rate claims need a real calculator.
 
 | Risk | Effect | Response |
 |---|---|---|
-| Nothing can be run yet | Phase 1 cannot be verified | Get a ROM dump or calculator before Phase 1 ends |
+| Every run needs a person with the calculator | Slow feedback, no scripted hardware tests | Keep logic testable on the host; show timings on screen |
 | Drawing is slower than estimated | Under 20 fps | Measure first in Phase 1; then shrink the play area or write an assembly tile loop |
 | Tile and sprite art outgrows RAM | BSS overflow | Cap the tileset at 96; swap tilesets by district, with only shared tiles near borders; draw rare sprites from flash |
 | Rotated vehicle sprites are large | 16 headings of one 24×24 car take 9,248 bytes | Derive headings by flipping and rotating a few originals |
