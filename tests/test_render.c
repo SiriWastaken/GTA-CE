@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "../src/render.c"
+#include "../src/hud.c"
 #include "../src/game.h"
 #include "../src/storage.h"
 

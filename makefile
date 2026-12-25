@@ -38,7 +38,7 @@ $(BINDIR)/%.8xv: $(OBJDIR)/city.stamp
 	$(Q)$(CONVBIN) -l 2 -r -j bin -k 8xv -n $* -i $(OBJDIR)/city/$*.bin -o $@
 
 HOSTCC = cc -std=c11 -Wall -Wextra -g -O1 -fsanitize=address,undefined -Itests/fake
-HOST_SOURCES = tests/fake/vars.c $(filter-out src/main.c src/input.c src/render.c,$(wildcard src/*.c))
+HOST_SOURCES = $(wildcard tests/fake/*.c) $(filter-out $(addprefix src/,main.c input.c render.c hud.c menu.c),$(wildcard src/*.c))
 TESTS = $(patsubst tests/%.c,%,$(wildcard tests/test_*.c))
 
 # "make -j4 check" runs the tests at the same time
