@@ -154,11 +154,10 @@ for `cy`. The 3×3 square around the player therefore never maps two chunks to o
 slot. Lookup is a mask and a tag comparison, with no search, timestamps or list.
 LRU would need all of those to reach the same result.
 
-When the player enters a new chunk:
-
-1. Compute the 3×3 square around them, clipped to the world edge.
-2. For each chunk, compare the slot's tag with the chunk's coordinates.
-3. If they differ, copy the chunk from its AppVar and apply its persistent changes.
+When the player enters a new chunk, `world_center` compares the ID of each slot in the
+3×3 square with the chunk that belongs there, and copies it from its AppVar if they
+differ. Reading a tile that is not loaded, or outside the map, gives water, which is
+solid.
 
 Tags must be set to an invalid value at startup. BSS starts as zeros, which would
 otherwise look like chunk (0, 0) already being loaded.
@@ -167,9 +166,8 @@ Eviction is simply overwriting a slot. A straight crossing loads at most three
 chunks and a diagonal one at most five. The fourth row and column hold the chunks
 just left, so stepping back and forth over a border loads nothing.
 
-A load copies 256 bytes, so three are estimated at well under 1 ms. If compressed
-chunks make this visible, loads can be spread out one per frame. The nearest
-unloaded chunk is then at least 96 pixels beyond the screen edge horizontally.
+A load copies 256 bytes. No frame-time spike was visible in the emulator while driving
+across borders, so loads are not spread over several frames.
 
 ### 3.6 Is streaming necessary?
 
@@ -181,27 +179,30 @@ could be read in place with no chunk pool. The pool is still worth 4 KB because 
 - makes collision lookups cost the same on every hardware revision;
 - limits exposure to AppVar pointers, which become invalid when variables move.
 
-Version one stores raw chunks. Compression is added per chunk only if archive size
-requires it, because the directory format already allows for it.
+Chunks are stored raw. Compression is worth adding only if a larger city needs it.
 
 ### 3.7 Map storage
 
-The map is split into four district AppVars of 8×8 chunks, about 18 KB each. One
-AppVar cannot hold it: `fileioc` reports sizes in 16 bits, and the tiles alone are
-65,536 bytes.
+The map is split into four district AppVars, `GTAMAP0` to `GTAMAP3`, of 8×8 chunks. One
+AppVar cannot hold it, because its size is a 16-bit number.
 
 ```text
-header     magic, format version, district number
-directory  64 entries: offset, encoding (raw or ZX0)
-chunks     tile data
-spawns     vehicles, NPCs and pickups, grouped by chunk
+"GTMP"   4 bytes
+version  1 byte
+district 1 byte
+chunks   64 × 256 bytes of tiles, row by row
 ```
 
-AppVars are opened with mode `"r"`, which leaves them in the archive, and read
-through `ti_GetDataPtr`. A missing or wrong-version file must produce a readable
-message and a clean exit.
+That is 16,390 bytes each. An earlier plan had a directory and spawn records. Neither
+is needed: chunks all have the same size, and spawn places follow from the tiles.
 
-### 3.8 Persistent state
+`storage` looks the files up once with `os_GetAppVarData` and keeps the pointers, which
+stay valid because nothing creates or moves variables while the game runs. Saving will
+change that. A missing or wrong file gives a readable message and a clean exit.
+
+`tools/make_city.py` generates the city from a fixed seed.
+
+### 3.8 Persistent state (planned)
 
 Chunk slots are disposable copies and are never written back. Lasting changes go
 in a separate 2 KB store owned by `world`:
@@ -280,7 +281,7 @@ Entities on screen update every step. The rest update in turn, one quarter per
 step. Collision between entities compares only those in the same or adjacent
 chunks. With 36 entities a more elaborate spatial index is not justified.
 
-### 3.13 Saving
+### 3.13 Saving (planned)
 
 Saving writes a new AppVar, checks it, then replaces the old one, so an interrupted
 save cannot destroy the only copy. It happens at chosen points such as a safe house
