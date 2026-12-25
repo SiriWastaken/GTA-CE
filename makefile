@@ -23,3 +23,6 @@ src/gfx/gfx.h: src/gfx/convimg.yaml src/gfx/tileset.png src/gfx/player.png
 
 # convimg writes these together with gfx.h
 $(GFX_C): src/gfx/gfx.h ;
+
+src/map_data.c: assets/maps/test.csv
+	$(Q)$(CONVBIN) -l 2 -j csv -k c -i $< -o $@ -n map_tiles
