@@ -30,3 +30,38 @@ def fill(x0, y0, x1, y1, tile):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
             city[y][x] = tile
+
+
+def road_lines():
+    """First tile of each two-tile-wide road, with blocks of varied size."""
+    lines = [8]
+    while lines[-1] < SIZE - 34:
+        lines.append(lines[-1] + rng.randint(15, 24))
+    return lines
+
+
+def lay_roads(columns, rows):
+    x0, x1 = columns[0], columns[-1] + 1
+    y0, y1 = rows[0], rows[-1] + 1
+    for x in columns:
+        fill(x - 1, y0 - 1, x + 2, y1 + 1, PAVEMENT)
+    for y in rows:
+        fill(x0 - 1, y - 1, x1 + 1, y + 2, PAVEMENT)
+    # Traffic drives on the right.
+    for x in columns:
+        fill(x, y0, x, y1, ROAD_DOWN)
+        fill(x + 1, y0, x + 1, y1, ROAD_UP)
+    for y in rows:
+        fill(x0, y, x1, y, ROAD_LEFT)
+        fill(x0, y + 1, x1, y + 1, ROAD_RIGHT)
+    for x in columns:
+        for y in rows:
+            fill(x, y, x + 1, y + 1, JUNCTION)
+            if y != rows[0]:
+                fill(x, y - 1, x + 1, y - 1, CROSSING_V)
+            if y != rows[-1]:
+                fill(x, y + 2, x + 1, y + 2, CROSSING_V)
+            if x != columns[0]:
+                fill(x - 1, y, x - 1, y + 1, CROSSING_H)
+            if x != columns[-1]:
+                fill(x + 2, y, x + 2, y + 1, CROSSING_H)
