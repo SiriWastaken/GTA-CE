@@ -175,3 +175,20 @@ could be read in place with no chunk pool. The pool is still worth 4 KB because 
 
 Version one stores raw chunks. Compression is added per chunk only if archive size
 requires it, because the directory format already allows for it.
+
+### 3.7 Map storage
+
+The map is split into four district AppVars of 8×8 chunks, about 18 KB each. One
+AppVar cannot hold it: `fileioc` reports sizes in 16 bits, and the tiles alone are
+65,536 bytes.
+
+```text
+header     magic, format version, district number
+directory  64 entries: offset, encoding (raw or ZX0)
+chunks     tile data
+spawns     vehicles, NPCs and pickups, grouped by chunk
+```
+
+AppVars are opened with mode `"r"`, which leaves them in the archive, and read
+through `ti_GetDataPtr`. A missing or wrong-version file must produce a readable
+message and a clean exit.
