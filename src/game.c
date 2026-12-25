@@ -1,5 +1,6 @@
 #include "game.h"
 
+#include "npc.h"
 #include "player.h"
 #include "spawn.h"
 #include "traffic.h"
@@ -22,6 +23,7 @@ void game_init(void)
     player_init();
     follow_player();
     traffic_init();
+    npc_init();
 }
 
 void game_step(const controls_t *controls)
@@ -30,4 +32,5 @@ void game_step(const controls_t *controls)
     follow_player();
     vehicle_step_empty();
     traffic_step();
+    npc_step();
 }
