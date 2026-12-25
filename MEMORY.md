@@ -7,8 +7,8 @@ From the built program, not counting libraries:
 | Program image (user memory) | Bytes |
 |---|---|
 | Tiles, 51 × 256 | 13,056 |
-| Everything else: car, person and crate art, code, tables, text | 41,037 |
-| **Total** | **54,093 of 57,344** |
+| Everything else: car, person and crate art, code, tables, text | 41,096 |
+| **Total** | **54,152 of 57,344** |
 
 | Static memory (BSS) | Owner | Bytes |
 |---|---|---|

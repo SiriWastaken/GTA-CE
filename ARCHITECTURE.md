@@ -424,7 +424,8 @@ where creating, archiving and deleting variables are all imitated.
 
 Desktop `int` is 32 bits, so a host test cannot reveal a 24-bit overflow. `make same`
 covers that: it builds the simulation for this computer and for the calculator, plays the
-same 3,600 steps on both, and compares checksums of every entity. It was written after a
+same 3,600 steps on both, and compares checksums of every entity. Then it plays all
+missions, shops and crates on both. It was written after a
 compiler bug showed up only on the calculator side. ez80-clang 19.1.0 started a counter in
 `npc_hit` at 5 instead of 0, so every hit paid as five; the function has a comment.
 
