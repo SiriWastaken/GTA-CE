@@ -95,3 +95,49 @@ def meadow(x0, y0, x1, y1, trees):
         for x in range(x0, x1 + 1):
             r = rng.random()
             city[y][x] = TREE if r < trees else TUFT if r < trees + 0.15 else GRASS
+
+
+def downtown(x0, y0, x1, y1):
+    fill(x0, y0, x1, y1, PAVEMENT)
+    for bx0, bx1 in split(x0 + 1, x1 - 1, 5, 9, 1):
+        for by0, by1 in split(y0 + 1, y1 - 1, 5, 9, 1):
+            building(bx0, by0, bx1, by1, rng.choice((GREY, GREY, BROWN, SANDY)))
+
+
+def houses(x0, y0, x1, y1):
+    meadow(x0, y0, x1, y1, 0.04)
+    for hx0, hx1 in split(x0 + 1, x1 - 1, 5, 7, 1):
+        for hy0, hy1 in split(y0 + 1, y1 - 1, 5, 7, 1):
+            building(hx0, hy0, hx0 + rng.randint(2, 3), hy0 + rng.randint(2, 3),
+                     rng.choice((BROWN, BROWN, SANDY)))
+            if rng.random() < 0.5:
+                fill(hx0, hy1, hx1 - 2, hy1, FENCE)
+
+
+def park(x0, y0, x1, y1):
+    meadow(x0, y0, x1, y1, 0.12)
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    fill(cx - 3, cy - 3, cx + 3, cy + 3, SAND)
+    fill(cx - 2, cy - 2, cx + 2, cy + 2, WATER)
+
+
+def car_park(x0, y0, x1, y1):
+    fill(x0, y0, x1, y1, JUNCTION)
+    for y in range(y0 + 1, y1 - 1, 5):
+        fill(x0 + 1, y, x1 - 1, y + 1, PARKING)
+
+
+def warehouses(x0, y0, x1, y1):
+    middle = (y0 + y1) // 2
+    fill(x0, y0, x1, y1, PAVEMENT)
+    building(x0 + 1, y0 + 1, x1 - 1, middle - 1, GREY)
+    car_park(x0, middle + 1, x1, y1)
+
+
+# What gets built, by quarter of the city: top left, top right, and so on.
+QUARTERS = (
+    (downtown, downtown, downtown, car_park, park),
+    (houses, houses, houses, park),
+    (warehouses, warehouses, car_park, downtown),
+    (houses, downtown, park, houses, warehouses),
+)
