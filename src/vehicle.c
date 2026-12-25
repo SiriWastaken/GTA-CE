@@ -180,6 +180,9 @@ void vehicle_drive(uint8_t index, int throttle, int steer)
     /* At most 1500 * 127, so this fits in 24 bits. */
     v->vx += (v->speed * angle_x(v->angle) / 128 - v->vx) * h->grip / 8;
     v->vy += (v->speed * angle_y(v->angle) / 128 - v->vy) * h->grip / 8;
+    if (!v->speed && abs(v->vx) < 8 && abs(v->vy) < 8) {
+        v->vx = v->vy = 0; /* rounding would keep it creeping forever */
+    }
     if (v->vx || v->vy) {
         move(index);
     }
