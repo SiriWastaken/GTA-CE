@@ -44,6 +44,21 @@ const char *vehicle_name(uint8_t kind)
     return handling[kind].name;
 }
 
+uint8_t vehicle_free_slots(void)
+{
+    uint8_t n = 0;
+    for (uint8_t i = 0; i < VEHICLE_COUNT; i++) {
+        n += vehicles[i].driver == DRIVER_FREE;
+    }
+    return n;
+}
+
+void vehicle_hurt(uint8_t index, uint8_t amount)
+{
+    vehicle_t *v = &vehicles[index];
+    v->damage = amount > BROKEN - v->damage ? BROKEN : v->damage + amount;
+}
+
 uint8_t vehicle_spawn(int x, int y, uint8_t angle, vehicle_kind_t kind, driver_t driver)
 {
     for (uint8_t i = 0; i < VEHICLE_COUNT; i++) {
@@ -112,7 +127,12 @@ static bool hit_other(uint8_t index, int x, int y)
     }
     if (other->driver == DRIVER_TRAFFIC) {
         other->driver = DRIVER_NONE;
+        other->bailed = true;
     }
+    other->lane = LANE_FREE;
+    uint8_t impact = (abs(v->vx) + abs(v->vy)) / 128;
+    vehicle_hurt(index, impact / 2);
+    vehicle_hurt(other_index, impact);
     other->vx += v->vx / 2;
     other->vy += v->vy / 2;
     return true;
@@ -144,6 +164,7 @@ static void move(uint8_t index)
         v->vy = 0;
         v->speed -= v->speed / 16;
     } else {
+        vehicle_hurt(index, (abs(v->vx) + abs(v->vy)) / 256);
         bounce(v);
     }
 }
