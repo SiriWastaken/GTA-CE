@@ -83,3 +83,29 @@ def fence(x, y):
 def wave(x, y):
     return WATER_LIGHT if (y % 8 == 3 and x % 8 in (1, 2, 3)) or \
         (y % 8 == 7 and x % 8 in (5, 6, 7)) else WATER
+
+
+def roof(col, row, base, edge, light):
+    """One piece of a 3x3 roof: col and row are 0, 1 or 2."""
+    def color(x, y):
+        dist = min(x if col == 0 else 99, 15 - x if col == 2 else 99,
+                   y if row == 0 else 99, 15 - y if row == 2 else 99)
+        if dist == 0:
+            return (33, 33, 41)
+        if dist < 3:
+            return edge
+        return light if (x + y * 5) % 23 == 0 else base
+    return tile(color)
+
+
+def vent(x, y):
+    if 4 <= x <= 11 and 4 <= y <= 11:
+        if x in (4, 11) or y in (4, 11):
+            return (49, 49, 57)
+        return (148, 148, 156) if y % 2 else (99, 99, 107)
+
+
+BROWN = ((148, 82, 66), (107, 57, 49), (165, 99, 82))
+GREY = ((115, 123, 140), (82, 90, 107), (132, 140, 156))
+roofs = [[roof(c, r, *colors) for r in range(3) for c in range(3)]
+         for colors in (BROWN, GREY)]
