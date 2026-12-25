@@ -226,8 +226,8 @@ static void attack(void)
     uint8_t angle = player.heading * 32;
     player.reload = shots_fire(player.weapon, player.x + angle_x(angle) * 16,
                                player.y + angle_y(angle) * 16, angle, false);
-    npc_scare(player.x, player.y, 90);
     if (!(spawn_random() & 3)) {
+        npc_scare(player.x, player.y, 90);
         wanted_crime(HEAT_SHOT);
     }
     if (!--player.ammo[player.weapon]) {

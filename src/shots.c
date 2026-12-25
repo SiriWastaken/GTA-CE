@@ -25,7 +25,7 @@ static const struct {
     [PISTOL] = { 10, 14, 10, 12, 7 },
     [UZI] = { 10, 14, 3, 8, 7 },
     [ROCKET] = { 7, 30, 30, 0, 8 },
-    [FLAME] = { 4, 14, 2, 5, 10 },
+    [FLAME] = { 4, 14, 3, 6, 10 },
 };
 
 static shot_t shots[SHOT_COUNT];
@@ -137,6 +137,12 @@ static bool hit_something(const shot_t *s)
 static void step_shot(shot_t *s)
 {
     s->life--;
+    if (s->weapon == FLAME && s->life & 1) {
+        /* There are many of these and they are slow, so look half as often. */
+        s->x += s->vx;
+        s->y += s->vy;
+        return;
+    }
     for (uint8_t i = 0; i < SUBSTEPS; i++) {
         s->x += s->vx / SUBSTEPS;
         s->y += s->vy / SUBSTEPS;
