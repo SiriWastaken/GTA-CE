@@ -294,7 +294,8 @@ every AppVar pointer again.
 
 ### 3.14 Proposed interfaces
 
-These are for review and do not exist yet.
+This was the proposal. `input` and `render` exist in simpler form, and `world` reads
+one fixed map; see the headers in `src/`. `storage` does not exist yet.
 
 ```c
 /* storage */
