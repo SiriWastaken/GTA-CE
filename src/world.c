@@ -23,3 +23,26 @@ void world_init(void)
     chunk_ids[SLOT(0, 0)] = CHUNK_ID(1, 0);
     center_id = CHUNK_ID(0, 0);
 }
+
+uint8_t world_center(int x, int y)
+{
+    uint8_t cx = (unsigned)x >> 16, cy = (unsigned)y >> 16;
+    uint8_t loaded = 0;
+
+    if (CHUNK_ID(cx, cy) == center_id && chunk_ids[SLOT(cx, cy)] == center_id) {
+        return 0;
+    }
+    center_id = CHUNK_ID(cx, cy);
+
+    for (uint8_t ny = cy ? cy - 1 : 0; ny <= cy + 1 && ny < WORLD_CHUNKS; ny++) {
+        for (uint8_t nx = cx ? cx - 1 : 0; nx <= cx + 1 && nx < WORLD_CHUNKS; nx++) {
+            uint8_t slot = SLOT(nx, ny);
+            if (chunk_ids[slot] != CHUNK_ID(nx, ny)) {
+                storage_read_chunk(nx, ny, chunks[slot]);
+                chunk_ids[slot] = CHUNK_ID(nx, ny);
+                loaded++;
+            }
+        }
+    }
+    return loaded;
+}
