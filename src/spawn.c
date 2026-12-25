@@ -47,3 +47,32 @@ uint8_t spawn_random(void)
     seed ^= seed << 8;
     return seed;
 }
+
+void spawn_allow_on_screen(bool allowed)
+{
+    on_screen_allowed = allowed;
+}
+
+bool spawn_pick(int *x, int *y)
+{
+    int8_t dx = spawn_random() % (2 * RANGE + 1) - RANGE;
+    int8_t dy = spawn_random() % (2 * RANGE + 1) - RANGE;
+
+    if (!on_screen_allowed && abs(dx) < SEEN_X && abs(dy) < SEEN_Y) {
+        return false;
+    }
+    *x = ((center_x + dx * TILE_UNITS) & -TILE_UNITS) + TILE_UNITS / 2;
+    *y = ((center_y + dy * TILE_UNITS) & -TILE_UNITS) + TILE_UNITS / 2;
+    return true;
+}
+
+bool spawn_too_far(int x, int y)
+{
+    return abs(x - center_x) > TOO_FAR || abs(y - center_y) > TOO_FAR;
+}
+
+bool spawn_on_screen(int x, int y)
+{
+    return abs(x - center_x) < SEEN_X * TILE_UNITS &&
+           abs(y - center_y) < SEEN_Y * TILE_UNITS;
+}
