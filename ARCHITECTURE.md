@@ -7,3 +7,18 @@ Figures carry one of three labels:
 - **Measured**: produced by a tool on the development machine.
 - **Documented**: stated by the toolchain, its source, or WikiTI.
 - **Estimated**: calculated here, and to be replaced by a measurement.
+
+## 1. Development environment
+
+| Item | Found | Label |
+|---|---|---|
+| Toolchain | CE C/C++ toolchain v15.0, the latest release when checked on 2026-12-24 | Measured |
+| Compiler | ez80-clang 19.1.0, 24-bit `int` and pointers | Measured |
+| Assembler and linker | GNU binutils for Z80 (`z80-none-elf-as`, `-ld`), with LTO on by default | Measured |
+| Asset tools | `convimg` for sprites, tilesets and palettes; `convbin` for AppVars and programs | Measured |
+| Test runner | `cemu-autotester`, which replays keys and compares memory CRCs | Measured |
+| Emulator | CEmu app not installed, no calculator ROM found | Measured |
+
+Two of the shipped examples (`hello_world` and `graphx/tilemap`) compile and link
+here. **No program has been run.** Running one needs CEmu with a ROM, or a real
+calculator.
