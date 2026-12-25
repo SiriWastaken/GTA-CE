@@ -54,3 +54,26 @@ static bool blocked(int x, int y)
     const vehicle_t *v = vehicle_get(car);
     return abs(v->x - x) + abs(v->y - y) < abs(v->x - player.x) + abs(v->y - player.y);
 }
+
+static void walk(int dx, int dy)
+{
+    static const uint8_t headings[3][3] = { { 7, 0, 1 }, { 6, 0, 2 }, { 5, 4, 3 } };
+
+    if (!dx && !dy) {
+        player.stride = 0;
+        return;
+    }
+    player.heading = headings[dy + 1][dx + 1];
+    player.stride++;
+
+    /* One axis at a time, so walking into a wall at an angle slides along it. */
+    int speed = dx && dy ? WALK_DIAGONAL : WALK;
+    int x = player.x + dx * speed;
+    int y = player.y + dy * speed;
+    if (!blocked(x, player.y)) {
+        player.x = x;
+    }
+    if (!blocked(player.x, y)) {
+        player.y = y;
+    }
+}
