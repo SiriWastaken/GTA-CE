@@ -141,3 +141,44 @@ QUARTERS = (
     (warehouses, warehouses, car_park, downtown),
     (houses, downtown, park, houses, warehouses),
 )
+
+
+def build():
+    columns, rows = road_lines(), road_lines()
+    # Beach around everything
+    fill(columns[0] - 4, rows[0] - 4, columns[-1] + 5, rows[-1] + 5, SAND)
+    lay_roads(columns, rows)
+    for left, right in zip(columns, columns[1:]):
+        for top, bottom in zip(rows, rows[1:]):
+            quarter = (left > SIZE // 2 - 10) + 2 * (top > SIZE // 2 - 10)
+            rng.choice(QUARTERS[quarter])(left + 3, top + 3, right - 2, bottom - 2)
+
+
+def district(number):
+    data = bytearray(b"GTMP") + bytes((VERSION, number))
+    left, top = number % 2 * HALF * CHUNK, number // 2 * HALF * CHUNK
+    for chunk in range(HALF * HALF):
+        x0 = left + chunk % HALF * CHUNK
+        y0 = top + chunk // HALF * CHUNK
+        for y in range(y0, y0 + CHUNK):
+            data += bytes(city[y][x0:x0 + CHUNK])
+    return data
+
+
+def preview(path):
+    """One pixel per tile, for looking at the layout."""
+    colors = [(74, 140, 66), (90, 155, 74), (165, 165, 156)] + [(74, 74, 82)] * 7 + [
+        (222, 197, 140), (99, 99, 115), (41, 99, 165), (33, 82, 33), (132, 90, 57)]
+    colors += [(148, 82, 66)] * 9 + [(115, 123, 140)] * 9 + [(206, 181, 140)] * 9
+    colors += [(30, 30, 30)] * 3
+    pixels = b"".join(bytes(colors[t]) for row in city for t in row)
+    Path(path).write_bytes(b"P6 %d %d 255\n" % (SIZE, SIZE) + pixels)
+
+
+build()
+out = Path(sys.argv[1])
+out.mkdir(parents=True, exist_ok=True)
+for number in range(4):
+    (out / f"GTAMAP{number}.bin").write_bytes(district(number))
+if len(sys.argv) > 2:
+    preview(sys.argv[2])
