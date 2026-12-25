@@ -171,6 +171,10 @@ void rom_call(void)
     case 0xA4: case 0xA8: copy(argument(0), argument(1), argument(2)); REG.HL = argument(0); break;
     case 0xAC: fill(argument(0), argument(1), argument(2)); REG.HL = argument(0); break;
     case 0xB0: fill(argument(0), 0, argument(1)); REG.HL = argument(0); break;
+    case 0xD4: /* strlen */
+        REG.HL = 0;
+        while (mem_peek_byte(argument(0) + REG.HL)) REG.HL++;
+        break;
     case 0x12C: { /* _frameset: opens a stack frame of -HL bytes */
         uint32_t back = read24(REG.SPL);
         write24(REG.SPL, REG.IX);
