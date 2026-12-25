@@ -123,3 +123,53 @@ static bool choose_direction(npc_t *n)
     }
     return false;
 }
+
+static void walk(npc_t *n)
+{
+    bool centered = n->x % TILE_UNITS == TILE_UNITS / 2 && n->y % TILE_UNITS == TILE_UNITS / 2;
+
+    if (centered) {
+        if (!choose_direction(n) || (n->state == NPC_WALK && spawn_random() < 4)) {
+            n->state = NPC_WAIT;
+            n->timer = 30 + spawn_random() % 64;
+            n->stride = 0;
+            return;
+        }
+    }
+    switch (n->direction) {
+        case 0: n->y -= WALK; break;
+        case 1: n->x += WALK; break;
+        case 2: n->y += WALK; break;
+        default: n->x -= WALK; break;
+    }
+    n->stride++;
+}
+
+static void step(npc_t *n)
+{
+    switch (n->state) {
+        case NPC_WALK:
+            walk(n);
+            break;
+        case NPC_FLEE:
+            walk(n);
+            if (n->state == NPC_FLEE) {
+                walk(n);
+            }
+            if (n->state == NPC_FLEE && !--n->timer) {
+                n->state = NPC_WALK;
+            }
+            break;
+        case NPC_WAIT:
+            if (!--n->timer) {
+                n->state = NPC_WALK;
+            }
+            break;
+        case NPC_DOWN:
+            if (!--n->timer) {
+                n->state = NPC_FLEE;
+                n->timer = FLEE_STEPS;
+            }
+            break;
+    }
+}
