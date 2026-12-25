@@ -162,3 +162,16 @@ just left, so stepping back and forth over a border loads nothing.
 A load copies 256 bytes, so three are estimated at well under 1 ms. If compressed
 chunks make this visible, loads can be spread out one per frame. The nearest
 unloaded chunk is then at least 96 pixels beyond the screen edge horizontally.
+
+### 3.6 Is streaming necessary?
+
+Not strictly, at first. The archive is memory-mapped, so an uncompressed 64 KB map
+could be read in place with no chunk pool. The pool is still worth 4 KB because it:
+
+- allows compression per chunk, so the city can outgrow its raw size;
+- gives persistent changes, such as an opened gate, a writable copy;
+- makes collision lookups cost the same on every hardware revision;
+- limits exposure to AppVar pointers, which become invalid when variables move.
+
+Version one stores raw chunks. Compression is added per chunk only if archive size
+requires it, because the directory format already allows for it.
