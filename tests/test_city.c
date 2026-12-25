@@ -8,6 +8,7 @@
 #include "../src/game.h"
 #include "../src/npc.h"
 #include "../src/player.h"
+#include "../src/sprites.h"
 #include "../src/storage.h"
 #include "../src/vehicle.h"
 #include "../src/world.h"
@@ -60,6 +61,9 @@ static void check_traffic(void)
 int main(void)
 {
     assert(storage_open());
+    /* The last sprite made. It would be the red one if the pool was full. */
+    sprites_init();
+    assert(sprite_person_down(NPC_LOOKS) != sprite_person_down(0));
     srand(7);
     for (int game = 0; game < 20; game++) {
         game_init();
