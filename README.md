@@ -6,12 +6,13 @@ uses no Rockstar source, assets or map data.
 
 ## Status
 
-Phase 0, research and architecture. **There is no game code yet.**
+Phase 1. You can walk around a small test town. It builds and its host tests pass,
+but **it has not been run on a calculator yet**.
 
 | Phase | Goal | State |
 |---|---|---|
-| 0 | Research, architecture, memory budget | Ready for review |
-| 1 | Tile renderer, walking player, camera, collision | Not started |
+| 0 | Research, architecture, memory budget | Done |
+| 1 | Tile renderer, walking player, camera, collision | Built, needs a calculator test |
 | 2 | Chunked world larger than RAM holds | Not started |
 | 3 | Vehicles | Not started |
 | 4 | NPCs and simulation budget | Not started |
