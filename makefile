@@ -26,3 +26,10 @@ $(GFX_C): src/gfx/gfx.h ;
 
 src/map_data.c: assets/maps/test.csv
 	$(Q)$(CONVBIN) -l 2 -j csv -k c -i $< -o $@ -n map_tiles
+
+.PHONY: check
+check: src/map_data.c
+	$(Q)$(call MKDIR,$(OBJDIR))
+	$(Q)cc -std=c11 -Wall -Wextra -g -fsanitize=address,undefined \
+		tests/test_walk.c src/world.c src/player.c src/map_data.c -o $(OBJDIR)/test_walk
+	$(Q)$(OBJDIR)/test_walk
