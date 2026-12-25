@@ -92,3 +92,15 @@ Rules:
 1. Pool sizes live in `config.h`, with `_Static_assert` on every pooled struct.
 2. A change to a pool updates this file in the same commit.
 3. The size report comes from the built `.obj`, not from hand arithmetic.
+
+## If memory runs short
+
+In this order:
+
+1. Draw rarely used sprites straight from the archive.
+2. Load a different 96-tile set per district.
+3. Generate vehicle headings by flipping and rotating.
+4. Reduce entity pools, which saves very little.
+
+Using free user memory for optional caches is possible, but the game must still run
+without it.
