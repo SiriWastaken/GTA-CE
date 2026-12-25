@@ -8,4 +8,7 @@
 int8_t angle_x(uint8_t angle);
 int8_t angle_y(uint8_t angle);
 
+/* Angle of a direction in pixels, within about 1 step. (0, 0) gives 0. */
+uint8_t angle_to(int dx, int dy);
+
 #endif
