@@ -22,22 +22,25 @@ static void tell(const char *text)
     os_ClrHome();
 }
 
-/* Returns true to go on playing. */
-static bool pause(void)
+typedef enum { PLAY_ON, QUIT_ONLY, SAVE_AND_QUIT } choice_t;
+
+static choice_t pause(void)
 {
-    static const char *const items[] = { "RESUME", "MAP", "SAVE AND QUIT" };
+    /* The last one is also what Clear does, so it has to be the safe one. */
+    static const char *const items[] = { "RESUME", "MAP", "QUIT WITHOUT SAVING", "SAVE AND QUIT" };
 
     while (true) {
-        switch (menu_choose("PAUSED", items, 3)) {
-            case 0: return true;
+        switch (menu_choose("PAUSED", items, 4)) {
+            case 0: return PLAY_ON;
             case 1: menu_map(); break;
-            default: return false;
+            case 2: return QUIT_ONLY;
+            default: return SAVE_AND_QUIT;
         }
     }
 }
 
-/* Runs until the player quits or the game is over. True if they quit. */
-static bool play(void)
+/* Runs until the player quits, or until the game is over (PLAY_ON). */
+static choice_t play(void)
 {
     render_reset();
     clock_t last = clock(), pending = 0;
@@ -45,9 +48,12 @@ static bool play(void)
 
     while (game_state() != GAME_OVER) {
         controls_t controls = input_poll();
-        if (controls.menu) {
-            if (!pause()) {
-                return true;
+        /* Not while WASTED is shown: the last life may be gone by then, and a save
+         * without lives would replace the good one. */
+        if (controls.menu && game_state() == GAME_PLAY) {
+            choice_t choice = pause();
+            if (choice != PLAY_ON) {
+                return choice;
             }
             render_reset();
             last = clock();
@@ -80,7 +86,7 @@ static bool play(void)
     }
     static const char *const items[] = { "BACK TO THE TITLE" };
     menu_choose("GAME OVER", items, 1);
-    return false;
+    return PLAY_ON;
 }
 
 int main(void)
@@ -94,8 +100,8 @@ int main(void)
         return 1;
     }
     render_init();
-    bool save = false;
-    while (!save) {
+    choice_t how = PLAY_ON;
+    while (how == PLAY_ON) {
         /* Without a save the list starts at the second item. */
         uint8_t choice = have_save ? menu_choose("GTA-CE", items, 3)
                                    : 1 + menu_choose("GTA-CE", items + 1, 2);
@@ -106,10 +112,10 @@ int main(void)
         if (choice == CONTINUE) {
             save_apply();
         }
-        save = play();
+        how = play();
     }
     render_shutdown();
-    if (save && !save_write()) {
+    if (how == SAVE_AND_QUIT && !save_write()) {
         tell("No room to save.");
     }
     return 0;
