@@ -76,4 +76,4 @@ for the screen.
 
 - `tools/make_art.py` draws the PNGs in `src/gfx`. Run it after editing it.
 - `tools/make_city.py` generates the city. `make` runs it. To see the whole map:
-  `mkdir -p obj/city && python3 tools/make_city.py obj/city map.ppm`.
+  `mkdir -p obj/city && python3 tools/make_city.py obj/city src/gfx/places.h map.ppm`.

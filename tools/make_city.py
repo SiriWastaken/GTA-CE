@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generates the city and writes one file per district.
+"""Generates the city and writes one file per district, and a C header that says
+where things are.
 
-usage: make_city.py OUTPUT_DIR [preview.ppm]
+usage: make_city.py OUTPUT_DIR places.h [preview.ppm]
 
 The city is random but the seed is fixed, so every build gives the same map.
 District file: "GTMP", format version, district number, then 64 chunks of 256
@@ -11,14 +12,16 @@ import random
 import sys
 from pathlib import Path
 
-VERSION = 1
+VERSION = 2
 SIZE = 256   # tiles per side
 CHUNK = 16   # tiles per side
 HALF = 8     # chunks per district side
 
 (GRASS, TUFT, PAVEMENT, JUNCTION, ROAD_UP, ROAD_RIGHT, ROAD_DOWN, ROAD_LEFT,
- CROSSING_V, CROSSING_H, SAND, PARKING, WATER, TREE, FENCE, ROOF) = range(16)
+ CROSSING_V, CROSSING_H, SAND, PARKING, SPRAY, BOMB, SELL, PHONE,
+ WATER, TREE, FENCE, ROOF) = range(20)
 VENT = ROOF + 27
+HOSPITAL_SIGN, POLICE_SIGN = VENT + 3, VENT + 4
 BROWN, GREY, SANDY = range(3)
 
 rng = random.Random(84)
@@ -143,6 +146,9 @@ QUARTERS = (
 )
 
 
+blocks = []  # (x0, y0, x1, y1) inside the pavement, by row
+
+
 def build():
     columns, rows = road_lines(), road_lines()
     # Beach around everything
@@ -152,6 +158,87 @@ def build():
         for top, bottom in zip(rows, rows[1:]):
             quarter = (left > SIZE // 2 - 10) + 2 * (top > SIZE // 2 - 10)
             rng.choice(QUARTERS[quarter])(left + 3, top + 3, right - 2, bottom - 2)
+    for top, bottom in zip(rows, rows[1:]):
+        for left, right in zip(columns, columns[1:]):
+            blocks.append((left + 3, top + 3, right - 2, bottom - 2))
+
+
+# How many there are of each kind of place, in the order of places.h
+PLACES = (("SPRAY", 4), ("BOMB", 2), ("SELL", 2), ("HOSPITAL", 3), ("POLICE", 3),
+          ("PHONE", 10), ("SPOT", 16))
+CRATE_KINDS = ("PISTOL", "UZI", "ROCKET", "FLAME", "ARMOUR", "HEALTH", "BRIBE", "LIFE", "FRENZY")
+CRATES = 36
+places = {name: [] for name, count in PLACES}
+crates = []
+
+
+def shop(block, tile):
+    """Rebuilds a block with a drive-in at its left road. Returns the drive-in."""
+    x0, y0, x1, y1 = block
+    middle = (y0 + y1) // 2
+    downtown(x0, y0, x1, y1)
+    fill(x0, middle - 2, x0 + 6, middle + 3, PAVEMENT)
+    building(x0 + 2, middle - 1, x0 + 6, middle + 2, GREY)
+    if tile in (HOSPITAL_SIGN, POLICE_SIGN):
+        city[middle][x0 + 4] = tile
+    else:
+        fill(x0, middle, x0 + 1, middle + 1, tile)
+    return x0, middle
+
+
+def spread(kind, count, free):
+    """Picks blocks far from each other and from other places of this kind."""
+    chosen = []
+    for _ in range(count):
+        def distance(block):
+            return min((abs(block[0] - b[0]) + abs(block[1] - b[1]) for b in chosen), default=0)
+        candidates = rng.sample(free, min(len(free), 12))
+        chosen.append(max(candidates, key=distance))
+        free.remove(chosen[-1])
+    return chosen
+
+
+def furnish():
+    """Adds the places. The first column and row of a block never hold a building,
+    so things put there can always be reached from the pavement."""
+    big = [b for b in blocks if b[2] - b[0] >= 13 and b[3] - b[1] >= 11 and b != START_BLOCK]
+    tiles = {"SPRAY": SPRAY, "BOMB": BOMB, "SELL": SELL,
+             "HOSPITAL": HOSPITAL_SIGN, "POLICE": POLICE_SIGN}
+    counts = dict(PLACES)
+    for kind, tile in tiles.items():
+        places[kind] = [shop(block, tile) for block in spread(kind, counts[kind], big)]
+
+    others = [b for b in blocks if b != START_BLOCK]
+    phones = [START_BLOCK] + spread("PHONE", counts["PHONE"] - 1, others)
+    for x0, y0, _, _ in phones:
+        city[y0 + 2][x0] = PHONE
+        places["PHONE"].append((x0, y0 + 2))
+    for x0, _, _, y1 in spread("SPOT", counts["SPOT"], list(blocks)):
+        fill(x0, y1 - 3, x0, y1 - 1, PAVEMENT)
+        places["SPOT"].append((x0, y1 - 2))
+    for number, (_, y0, x1, y1) in enumerate(spread("CRATE", CRATES, list(blocks))):
+        y = rng.randint(y0, y1)
+        if city[y][x1] >= WATER:
+            city[y][x1] = PAVEMENT
+        crates.append((x1, y, CRATE_KINDS[number % len(CRATE_KINDS)]))
+
+
+def header():
+    lines = ["/* Written by tools/make_city.py */", "#pragma once", "#include <stdint.h>", "",
+             "typedef struct { uint8_t x, y; } place_t; /* tile */",
+             "typedef struct { uint8_t x, y, kind; } crate_place_t;", ""]
+    first = 0
+    for kind, count in PLACES:
+        assert len(places[kind]) == count
+        lines += [f"#define {kind}S {count}", f"#define FIRST_{kind} {first}"]
+        first += count
+    lines += [f"#define PLACES {first}", f"#define CRATES {CRATES}", "",
+              "enum { " + ", ".join("CRATE_" + k for k in CRATE_KINDS) + ", CRATE_KINDS };", "",
+              "static const place_t places[PLACES] = {"]
+    lines += [f"    {{ {x}, {y} }}, /* {kind} */" for kind, _ in PLACES for x, y in places[kind]]
+    lines += ["};", "static const crate_place_t crate_places[CRATES] = {"]
+    lines += [f"    {{ {x}, {y}, CRATE_{kind} }}," for x, y, kind in crates]
+    return "\n".join(lines + ["};", ""])
 
 
 def district(number):
@@ -168,17 +255,22 @@ def district(number):
 def preview(path):
     """One pixel per tile, for looking at the layout."""
     colors = [(74, 140, 66), (90, 155, 74), (165, 165, 156)] + [(74, 74, 82)] * 7 + [
-        (222, 197, 140), (99, 99, 115), (41, 99, 165), (33, 82, 33), (132, 90, 57)]
+        (222, 197, 140), (99, 99, 115), (0, 255, 0), (255, 0, 0), (255, 255, 0),
+        (255, 0, 255), (41, 99, 165), (33, 82, 33), (132, 90, 57)]
     colors += [(148, 82, 66)] * 9 + [(115, 123, 140)] * 9 + [(206, 181, 140)] * 9
-    colors += [(30, 30, 30)] * 3
+    colors += [(30, 30, 30)] * 3 + [(255, 255, 255), (0, 0, 255)]
     pixels = b"".join(bytes(colors[t]) for row in city for t in row)
     Path(path).write_bytes(b"P6 %d %d 255\n" % (SIZE, SIZE) + pixels)
 
 
 build()
+START_BLOCK = next(b for b in blocks if b[0] >= 104 and b[1] <= 118 <= b[3])
+rng = random.Random(85)  # so that changing the places does not change the city
+furnish()
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 for number in range(4):
     (out / f"GTAMAP{number}.bin").write_bytes(district(number))
-if len(sys.argv) > 2:
-    preview(sys.argv[2])
+Path(sys.argv[2]).write_text(header())
+if len(sys.argv) > 3:
+    preview(sys.argv[3])

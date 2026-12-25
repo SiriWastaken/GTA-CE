@@ -5,7 +5,7 @@ CFLAGS = -Wall -Wextra -Oz
 
 GFX_C = src/gfx/palette.c src/gfx/tileset.c src/gfx/person.c src/gfx/car.c
 EXTRA_C_SOURCES = $(GFX_C)
-EXTRA_HEADERS = src/gfx/gfx.h
+EXTRA_HEADERS = src/gfx/gfx.h src/gfx/places.h
 EXTRA_CLEAN = rm -f src/gfx/*.c src/gfx/*.h src/gfx/*.lst
 
 include $(shell cedev-config --makefile)
@@ -24,13 +24,15 @@ src/gfx/gfx.h: src/gfx/convimg.yaml src/gfx/tileset.png src/gfx/person.png src/g
 # convimg writes these together with gfx.h
 $(GFX_C): src/gfx/gfx.h ;
 
-# The city, four files that go on the calculator next to the program
+# The city, four files that go on the calculator next to the program, and a header
+# with the places in it
 MAPS = $(foreach n,0 1 2 3,$(BINDIR)/GTAMAP$n.8xv)
 build: $(MAPS)
 $(OBJDIR)/city.stamp: tools/make_city.py
 	$(Q)$(call MKDIR,$(OBJDIR)/city)
-	$(Q)python3 $< $(OBJDIR)/city
+	$(Q)python3 $< $(OBJDIR)/city src/gfx/places.h
 	$(Q)touch $@
+src/gfx/places.h: $(OBJDIR)/city.stamp ;
 $(BINDIR)/%.8xv: $(OBJDIR)/city.stamp
 	$(Q)$(call MKDIR,$(BINDIR))
 	$(Q)$(CONVBIN) -l 2 -r -j bin -k 8xv -n $* -i $(OBJDIR)/city/$*.bin -o $@
