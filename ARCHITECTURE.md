@@ -392,3 +392,15 @@ TI blocked native programs from OS 5.5 onward. On those versions players need th
 community tool [arTIfiCE](https://github.com/YvanTT/arTIfiCE/releases): its authors
 recommend v2.1 for OS 5.8.4 and earlier, and v3 only for 5.8.5. A future OS update
 could close this again, so the README must tell players to check before updating.
+
+## 8. Phase 1 proposal
+
+Four steps, each of which builds and can be tested:
+
+1. Makefile, program skeleton, clean exit, size check.
+2. A 32×32 tile test map with camera scrolling and an on-screen frame time.
+3. Player movement and animation.
+4. Tile collision, with host tests.
+
+The renderer comes before gameplay because the frame-time estimate is the least
+certain number in this document. Chunk streaming stays out until Phase 2.
