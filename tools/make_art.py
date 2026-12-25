@@ -59,3 +59,27 @@ def over(base, paint):
 grass = speckle(1, GRASS, GRASS_DARK, 14)
 road = speckle(2, ROAD, ROAD_DARK, 18)
 sand = speckle(3, SAND, SAND_DARK, 16)
+
+
+def tuft(x, y):
+    if (x, y) in {(3, 5), (4, 4), (4, 5), (5, 3), (10, 11), (11, 10), (11, 11), (12, 9)}:
+        return GRASS_LIGHT
+
+
+def tree(x, y):
+    r = math.hypot(x - 7.5, y - 7.5)
+    if r > 7.6:
+        return None
+    if r > 6.6:
+        return (33, 66, 33)
+    return GRASS_LIGHT if math.hypot(x - 5, y - 5) < 2.6 else (49, 107, 49)
+
+
+def fence(x, y):
+    if y in (6, 9) or x % 8 in (3, 4) and 4 <= y <= 11:
+        return (132, 90, 57)
+
+
+def wave(x, y):
+    return WATER_LIGHT if (y % 8 == 3 and x % 8 in (1, 2, 3)) or \
+        (y % 8 == 7 and x % 8 in (5, 6, 7)) else WATER
