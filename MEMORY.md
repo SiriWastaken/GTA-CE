@@ -9,8 +9,8 @@ From the built program, not counting libraries:
 | Tiles, 45 × 256 | 11,520 |
 | Car, 16 headings | 5,224 |
 | Person, 25 frames | 3,251 |
-| Code, tables and the rest | 14,861 |
-| **Total** | **34,856 of 49,152** |
+| Code, tables and the rest | 14,854 |
+| **Total** | **34,849 of 49,152** |
 
 | Static memory (BSS) | Owner | Bytes |
 |---|---|---|
