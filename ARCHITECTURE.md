@@ -270,3 +270,13 @@ player returns. Mission-critical entities are kept in the persistent store.
 Entities on screen update every step. The rest update in turn, one quarter per
 step. Collision between entities compares only those in the same or adjacent
 chunks. With 36 entities a more elaborate spatial index is not justified.
+
+### 3.13 Saving
+
+Saving writes a new AppVar, checks it, then replaces the old one, so an interrupted
+save cannot destroy the only copy. It happens at chosen points such as a safe house
+or on exit, never during play.
+
+Archiving can make the OS ask to garbage-collect, which needs the normal 16-bit
+screen mode and moves variables. `ti_SetGCBehavior` will call `gfx_End` before and
+`gfx_Begin` after, then `storage` looks up every AppVar pointer again.
