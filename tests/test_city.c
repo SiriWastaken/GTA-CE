@@ -13,7 +13,23 @@
 #include "../src/vehicle.h"
 #include "../src/world.h"
 
-static int rides, fleeing, down, driving, turns, most_people;
+static int stolen, thrown_out, rides, fleeing, down, driving, turns, most_people;
+
+/* After taking a car from traffic, its driver has to be running next to it. */
+static void check_stolen(void)
+{
+    const player_t *player = player_get();
+
+    stolen++;
+    for (int i = 0; i < NPC_COUNT; i++) {
+        const npc_t *n = npc_get(i);
+        if (n->state == NPC_FLEE && abs(n->x - player->x) < 40 * 256 &&
+            abs(n->y - player->y) < 40 * 256) {
+            thrown_out++;
+            return;
+        }
+    }
+}
 
 static void check_people(void)
 {
@@ -72,7 +88,16 @@ int main(void)
             controls.use = rand() % 3 == 0;
             controls.punch = rand() % 3 == 0;
             for (int hold = rand() % 80; hold; hold--) {
+                bool walking = player_get()->vehicle == VEHICLE_NONE;
+                uint8_t drivers[VEHICLE_COUNT];
+                for (int v = 0; v < VEHICLE_COUNT; v++) {
+                    drivers[v] = vehicle_get(v)->driver;
+                }
                 game_step(&controls);
+                uint8_t car = player_get()->vehicle;
+                if (walking && car != VEHICLE_NONE && drivers[car] == DRIVER_TRAFFIC) {
+                    check_stolen();
+                }
                 controls.use = controls.punch = false;
                 rides += player_get()->vehicle != VEHICLE_NONE;
                 check_people();
@@ -80,8 +105,10 @@ int main(void)
             }
         }
     }
+    printf("%d cars stolen, %d drivers thrown out\n", stolen, thrown_out);
     printf("city ok: %d ride steps, %d fleeing, %d down, %d driving, %d turns, %d people\n",
            rides, fleeing, down, driving, turns, most_people);
+    assert(stolen > 10 && thrown_out == stolen);
     assert(rides && fleeing && down && driving && turns && most_people > 10);
     return 0;
 }
