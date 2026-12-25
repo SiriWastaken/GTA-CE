@@ -191,37 +191,54 @@ def person_down(x, y):
     return CLEAR
 
 
-save_strip("person.png", [person(h, f) for h in range(8) for f in range(3)] + [tile(person_down)])
+save_strip("person.png", [person(h, f) for h in range(2) for f in range(3)] + [tile(person_down)])
 
 
 CAR_SIZE = 26
 # sprites.c looks for these three to make the other colours.
 PAINT, PAINT_DARK, PAINT_LIGHT = (49, 82, 181), (33, 57, 123), (90, 123, 214)
+GLASS = (24, 33, 49)
+SEDAN, SPORTS, VAN = range(3)
 
 
-def car(heading):
+def car(shape, heading):
     """A car seen from above. Heading 0 is up, 16 headings clockwise."""
     angle = math.radians(heading * 22.5)
     middle = (CAR_SIZE - 1) / 2
+    wide, long = ((6, 11), (5.6, 10.5), (6.6, 11.6))[shape]
 
     def color(px, py):
         dx, dy = px - middle, py - middle
         x = abs(dx * math.cos(angle) + dy * math.sin(angle))
         y = -dx * math.sin(angle) + dy * math.cos(angle)
-        if x > 6 or abs(y) > 11 or x > 4.6 and abs(y) > 10:
+        corner = (1.4, 2.6, 0.6)[shape]
+        if x > wide or abs(y) > long or x > wide - corner and abs(y) > long - corner:
             return CLEAR
-        if y < -9.6 and x > 2.8:
+        if y < -long + 1.4 and x > wide - 3.2:
             return (255, 239, 165)              # headlights
-        if y > 9.6 and x > 2.8:
+        if y > long - 1.4 and x > wide - 3.2:
             return (206, 33, 33)                # tail lights
-        if x > 5 or abs(y) > 10:
+        if x > wide - 1 or abs(y) > long - 1:
             return PAINT_DARK
+        if shape == VAN:
+            if -9 < y < -6:
+                return GLASS
+            if y > -5 and (x > 4.4 or y < -4 or int(y + 20) % 5 == 0):
+                return PAINT_DARK               # ribs on the roof
+            return PAINT_LIGHT if y > -5 else PAINT
+        if shape == SPORTS:
+            if -3.5 < y < -0.5 or 4 < y < 5.5:
+                return GLASS
+            if 7.4 < y < 8.8:
+                return PAINT_DARK               # spoiler
+            return PAINT_LIGHT if 1 < x < 2.4 else PAINT
         if -5.5 < y < -2.5 or 5 < y < 7:
-            return (24, 33, 49)                 # windscreens
+            return GLASS
         if -2.5 <= y <= 5:
-            return PAINT if x < 3.8 else (24, 33, 49)
+            return PAINT if x < 3.8 else GLASS
         return PAINT_LIGHT if x < 1 and y < 0 else PAINT
     return tile(color, CAR_SIZE)
 
 
-save_strip("car.png", [car(h) for h in range(16)])
+# The other headings are quarter turns of these. sprites.c makes them.
+save_strip("car.png", [car(s, h) for s in (SEDAN, SPORTS, VAN) for h in range(4)])
