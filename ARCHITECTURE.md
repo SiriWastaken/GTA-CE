@@ -1,9 +1,9 @@
 # GTA-CE architecture
 
-The design was approved on 2026-12-25. Phases 1 to 4 are built: the streamed city,
-walking, cars, people and traffic. Missions and saves (Phase 5) are still plans, and
-sections about them say so. Phase 1 has run on a calculator; Phases 2 to 4 have only
-run in an emulator.
+The design was approved on 2026-12-25. Everything described here is built unless a
+section says otherwise. Phases 1 to 4 (streamed city, walking, cars, people, traffic)
+have run on a calculator. Police, weapons, missions, shops and saves have only run in an
+emulator.
 
 Figures carry one of three labels:
 
@@ -29,11 +29,11 @@ Figures carry one of three labels:
 |---|---|
 | `graphx` | Sprites, text and double buffering |
 | `keypadc` | Reading the key matrix directly, including several keys at once |
-| `fileioc` | Planned, for writing saves |
+| `fileioc` | The saved game |
 | `sys/timers.h`, `time.h` | 32,768 Hz frame clock |
 | `compression.h` | ZX0, ZX7 and LZ4 decompression, only if map size requires it |
 
-`graphx` and `keypadc` load through LibLoad, so players need the CE libraries on the
+All three load through LibLoad, so players need the CE libraries on the
 calculator. That is the normal arrangement for CE games.
 
 ### Build and debugging
@@ -76,9 +76,10 @@ letter has not been checked, and parallel flash is untested.
 ### 3.1 Modules
 
 ```text
-main ── input
-  ├──── game ──── player ── traffic ── npc ── vehicle ── world ── storage
-  └──── render ── sprites, and all of the above (read only)
+main ── input, menu, save
+  ├──── game ──── player, police, mission, shops, crates
+  │                 └── shots, wanted, traffic, npc, vehicle ── world ── storage
+  └──── render ── hud, sprites, and all of the above (read only)
 ```
 
 | Module | Purpose |
@@ -90,13 +91,21 @@ main ── input
 | `npc` | Pool of people and their states |
 | `traffic` | Drives the cars that have a driver, parks new ones |
 | `spawn` | Picks places just off screen; decides what is on screen or too far away |
-| `player` | Walking, driving, punching |
-| `game` | Runs one step of everything, in order |
+| `player` | Walking, driving, weapons, health, money |
+| `shots` | Bullets, rockets, flames, explosions, burning cars and bombs |
+| `wanted` | How much the police want the player |
+| `police` | What officers and police cars do, roadblocks, arrests |
+| `mission` | Runs the mission table and the frenzy |
+| `shops`, `crates` | Spray, bomb and sale shops; things to pick up |
+| `message` | The one line of text at the top |
+| `game` | Runs one step of everything, in order; wasted, busted, respawn |
+| `save` | Reads and writes the saved game |
+| `menu`, `hud` | Title, pause and map screens; status bar and messages |
 | `sprites` | Makes the car and shirt colours at startup |
 | `render` | Camera, tiles, sprites, HUD |
 
-Only `render` includes `graphx.h` functions, and only `input` includes `keypadc.h`. The
-rest can be compiled and tested on the host. `traffic` also reads the player's
+Only `render`, `hud`, `menu` and `sprites` use `graphx.h`, only `input` uses `keypadc.h`
+and only `save` uses `fileioc.h`. The rest can be compiled and tested on the host. `traffic` also reads the player's
 position, to stop for them.
 
 ### 3.2 Ownership and state
@@ -106,8 +115,9 @@ position, to stop for them.
 - Static storage is preferred over one large context struct. The eZ80's indexed
   addressing only reaches 128 bytes either side of the pointer, so a large struct
   needs extra arithmetic for most fields.
-- The only lasting reference between entities is `player.vehicle`, a slot number. That
-  slot cannot be recycled while its driver is the player.
+- Lasting references between entities are slot numbers: `player.vehicle`, and the car and
+  person of the current mission. A slot is not recycled while its driver is the player or
+  while it is marked `special` for a mission.
 - There is no `malloc` or `free` in our code. Pools are sized at link time, and the
   linker rejects a build that exceeds the BSS region.
 - The stack is about 4 KB. No local array may exceed 64 bytes.
@@ -188,7 +198,7 @@ AppVar cannot hold it, because its size is a 16-bit number.
 
 ```text
 "GTMP"   4 bytes
-version  1 byte
+version  1 byte, now 2
 district 1 byte
 chunks   64 × 256 bytes of tiles, row by row
 ```
@@ -197,21 +207,20 @@ That is 16,390 bytes each. An earlier plan had a directory and spawn records. Ne
 is needed: chunks all have the same size, and spawn places follow from the tiles.
 
 `storage` looks the files up once with `os_GetAppVarData` and keeps the pointers, which
-stay valid because nothing creates or moves variables while the game runs. Saving will
-change that. A missing or wrong file gives a readable message and a clean exit.
+stay valid because nothing creates or moves variables while the game runs. The game only
+saves on its way out, when the map is no longer needed. A missing or wrong file gives a readable message and a clean exit.
 
-`tools/make_city.py` generates the city from a fixed seed.
+`tools/make_city.py` generates the city from a fixed seed. It also places the shops,
+hospitals, police stations, phones, mission spots and crates and writes them to
+`src/gfx/places.h`, which is compiled into the program. Map and program therefore belong
+together, and the version number changes when the map does.
 
-### 3.8 Persistent state (planned)
+### 3.8 Persistent state
 
-Chunk slots are disposable copies and are never written back. Lasting changes go
-in a separate 2 KB store owned by `world`:
-
-- 4 bytes of flags per chunk (1,024 bytes) for pickups, doors and similar;
-- 1,024 bytes for player, mission and parked-vehicle state.
-
-Loading a chunk applies its flags to the fresh copy. Saving writes only this store,
-so save size does not depend on how much of the city was visited.
+Chunk slots are disposable copies and are never written back. What lasts is kept by its
+owner instead: `crates` counts down until a taken crate is back, `mission` has one bit per
+finished mission. An earlier plan had a 2 KB store with flags per chunk. Nothing needs
+it, so it was not built.
 
 ### 3.9 Rendering
 
@@ -240,16 +249,23 @@ crosses a tile boundary.
 
 Target: 30 frames per second, or 33.3 ms. Minimum acceptable: 20.
 
-| Work | Phase 1, calculator | Phase 1, emulator | Now, emulator |
-|---|---|---|---|
-| Tiles | 25.3 ms | 25.4 ms | about 15 ms |
-| All drawing | 26.4 ms | 26.4 ms | 18 to 21 ms |
-| Simulation | not shown | not shown | 2 to 6 ms |
-| Frames per second | 30 | 29 | 29 to 30 |
+| | Phase 1 | Phase 4 | Now, quiet street | Now, fight at level 4 |
+|---|---|---|---|---|
+| Where | calculator | calculator | emulator | emulator |
+| Drawing | 26.4 ms | 18.7 ms | 20 to 22 ms | 22 to 27 ms |
+| Simulation | not shown | 1.7 ms | 5 to 6 ms | 8 to 22 ms per frame |
+| Frames per second | 30 | 30 | 29 to 30 | 20 to 30 |
 
-All **measured**. The Phase 1 columns agree, which is why we trust the emulator for
-speed. The last column still has to be confirmed on the calculator. The 30 fps is a
-limit set by the simulation clock, so about 6 to 13 ms per frame is spare.
+All **measured**. In Phase 1 the emulator and the calculator agreed within 0.1 ms, which is
+why we use it for speed. The 30 fps is a limit set by the simulation clock.
+
+Once a frame takes longer than 33.3 ms, the next one runs two simulation steps, so the
+simulation time doubles as well. That is why the last column jumps. The game keeps its
+speed down to 15 fps.
+
+The first version ran at 12 fps while the flame thrower fired. The profiler in
+`tools/emu` showed the time went into checking every flame against every person. Flames now
+check every second step, and range checks use one unsigned comparison per axis.
 
 ### 3.11 Main loop
 
@@ -266,10 +282,11 @@ does, so input and simulation use time that would otherwise be spent waiting.
 
 ### 3.12 Cars, people and the simulation budget
 
-Fixed pools of 12 cars and 24 people exist only near the player. Every step tries one
+Fixed pools of 16 cars and 30 people exist only near the player. Every step tries one
 random tile in a ring just off screen, and puts a parked car, a driving car or a person
-there if the tile suits one. Four of the 24 places for people are kept free for
-drivers thrown out of their cars. They are removed at 248 pixels from the view's centre, just
+there if the tile suits one. Ordinary traffic and
+walkers leave 5 car slots and 10 person slots free for police, missions and drivers thrown
+out of their cars. They are removed at 248 pixels from the view's centre, just
 inside the area that is certain to be loaded. A car you leave far behind is gone.
 
 **Handling.** A car has a speed it wants along its heading and a real velocity, and each
@@ -292,22 +309,59 @@ crossings. A punch or a fast car near them makes them flee, over grass and roads
   speed where nobody can see it.
 - Traffic moves every step, but looks ahead only every fourth step.
 
-Collisions check all pairs near a point. With 36 entities a spatial index is not
-justified: the whole simulation stayed at or below 6.0 ms in all emulator readings.
+Collisions check all pairs near a point. With 46 entities a spatial index is not
+justified yet. In quiet streets a step takes about 5 ms in the emulator.
 
-### 3.13 Saving (planned)
+### 3.13 Saving
 
-Saving writes a new AppVar, checks it, then replaces the old one, so an interrupted
-save cannot destroy the only copy. It happens at chosen points such as a safe house
-or on exit, never during play.
+The save is a 14-byte AppVar, `GTASAVE`, with a version, a checksum and limits that are
+checked on loading. It is written as `GTASAVEN` first. Only then is the old one deleted and
+the new one renamed, so an interrupted save cannot destroy the only copy; loading looks at
+both names.
 
-Archiving can make the OS ask to garbage-collect, which needs the normal 16-bit
-screen mode and moves variables. `main` registers callbacks with
-`ti_SetGCBehavior`: `render_shutdown` runs before, and `render_init` after. The
-latter must also restore the palette, draw buffer and HUD. `storage` then looks up
-every AppVar pointer again.
+Saving happens only on SAVE AND QUIT, after `graphx` has ended. An earlier plan was to save
+during play and restore the screen after a garbage collection. Saving last avoids that:
+the screen is already normal and no map pointer is used afterwards. If the archive has no room without a collection, the save stays in RAM, where a
+RAM reset deletes it.
 
-### 3.14 Interfaces and costs
+### 3.14 Police and the wanted level
+
+`wanted` holds one number, heat, that crimes raise. Four limits turn it into a level. Out
+of sight of all police for 15 seconds, it drops to the level below.
+
+| Level | Officers | Cars | Also |
+|---|---|---|---|
+| 1 | 1 | 1 | Chase and arrest |
+| 2 | 2 | 2 | Shoot |
+| 3 | 3 | 3 | Roadblocks |
+| 4 | 5 | 4 | Shoot most often |
+
+These are the numbers sent. Officers who get out of cars come on top, up to 8 in all.
+
+Police use the slots and the movement of ordinary people and cars. An officer walks from
+tile to tile, choosing the open way nearest to the player. That is not path finding, so a
+long wall can hold them up; it costs four tile lookups per tile. A police car follows lanes
+like traffic, but turns towards the player at junctions. Within 90 pixels it leaves the
+lane and drives straight at the player with the same physics as the player's car. If it is
+stuck, it reverses, and in the end the officer gets out.
+
+An arrest takes 12 steps in a row of touching a player who is on foot or in a car that
+hardly moves.
+
+### 3.15 Weapons and explosions
+
+16 shots and 4 explosions, in fixed pools. A shot moves in several short parts per step so it
+cannot jump over a person. A car at 100 damage burns, then explodes, which hurts people and
+cars nearby.
+
+### 3.16 Missions
+
+One constant table, `script` in `src/mission.c`, holds all missions as rows of task, place,
+argument, time limit and text. There are eight tasks: go, get a car, deliver it, kill,
+destroy, rampage, lose the police, and end. A mission is a few rows, so new ones need no
+code. The table is checked by a test that plays all of them.
+
+### 3.17 Interfaces and costs
 
 The headers in `src/` document each function. [MEMORY.md](MEMORY.md) has the sizes.
 
@@ -316,7 +370,10 @@ The headers in `src/` document each function. [MEMORY.md](MEMORY.md) has the siz
 | `input` | None expected |
 | `storage` | Flash reads on chunk load |
 | `world` | Tile lookups during collision |
-| `vehicle`, `npc`, `traffic` | Number of entities near each other |
+| `vehicle`, `npc`, `traffic`, `police` | Number of entities near each other |
+| `shots` | Every shot looks for people and cars several times per step |
+| `hud` | Large text; the bar is only redrawn when a value changes |
+| `mission`, `shops`, `crates`, `wanted`, `save`, `menu` | None |
 | `render` | Pixel copying |
 
 ## 4. Project structure
@@ -339,7 +396,7 @@ GTA-CE/
 The toolchain can also build a flash application (`.8ek`), whose code runs from the
 archive and leaves more RAM free. We start with a normal program (`.8xp`) because
 that is the toolchain's default path and is simple to transfer. Reconsider if the
-program image passes 48 KB. Signing, installation on current OS versions and code
+program image passes 56 KB. Signing, installation on current OS versions and code
 speed on older parallel-flash units would all need checking first.
 
 ### C first, assembly by exception
@@ -349,21 +406,27 @@ kept for comparison and testing. `src/tile_row.S` is the only case so far.
 
 ### No scripting VM
 
-Missions start as constant C tables. MiniJVM-CE stays a separate project.
+Missions are constant C tables. MiniJVM-CE stays a separate project.
 
 ## 6. Testing
 
 | Level | Covers |
 |---|---|
-| Host tests, `make check` | Tiles, collision, driving, and 20 random games with checks on every person and car after every step |
+| Host tests, `make check` | Tiles, collision, driving, police, missions, saves, and random games with checks on every person and car after every step |
 | Build check | Program image and BSS size against the budget |
+| Both compared, `make same` | 24-bit overflows, compiler bugs |
 | Emulator, `make emu` | The real program and libraries, screenshots, frame times, clean exit |
 | Calculator | Real speed, the OS, long sessions |
 
 The emulator runner has no calculator ROM. It imitates the few ROM routines we call, so
-it cannot show problems between the game and the real OS.
+it cannot show problems between the game and the real OS. This matters most for saving,
+where creating, archiving and deleting variables are all imitated.
 
-Desktop `int` is 32 bits, so a host test cannot reveal a 24-bit overflow.
+Desktop `int` is 32 bits, so a host test cannot reveal a 24-bit overflow. `make same`
+covers that: it builds the simulation for this computer and for the calculator, plays the
+same 3,600 steps on both, and compares checksums of every entity. It was written after a
+compiler bug showed up only on the calculator side. ez80-clang 19.1.0 started a counter in
+`npc_hit` at 5 instead of 0, so every hit paid as five; the function has a comment.
 
 A feature is called working only after it has run in the emulator or on a
 calculator. Frame-rate claims say which of the two they come from.
@@ -375,8 +438,8 @@ calculator. Frame-rate claims say which of the two they come from.
 | Calculator runs need a person | Slow feedback on real hardware | Host tests, emulator, timings on screen |
 | Tile and sprite art outgrows RAM | BSS overflow | Cap the tileset at 96; swap tilesets by district, with only shared tiles near borders; draw rare sprites from flash |
 | Rotated vehicle sprites are large | 16 headings of one car take 5,224 bytes | One shape in several paint colours; flip headings if more shapes are needed |
-| Free user RAM varies | Program will not start | Keep the image under 48 KB and document the free RAM needed |
-| AppVar pointer goes stale | Crash or corrupt map | Only `storage` holds pointers, and it refreshes them |
+| Free user RAM varies | Program will not start | Keep the image under 56 KB and document the free RAM needed |
+| AppVar pointer goes stale | Crash or corrupt map | Only `storage` holds pointers, and saving happens after the last use |
 
 ### OS compatibility
 
@@ -385,10 +448,14 @@ community tool [arTIfiCE](https://github.com/YvanTT/arTIfiCE/releases): its auth
 recommend v2.1 for OS 5.8.4 and earlier, and v3 only for 5.8.5. A future OS update
 could close this again, so the README must tell players to check before updating.
 
-## 8. Next: Phase 5
+## 8. Next
 
-Missions as constant C tables, a small objective display, and saves as described in 3.8
-and 3.13.
+1. Run Phase 5 on the calculator, saving first.
+2. If fights are too slow there, speed up `vehicle_near` and `npc_hit`, the two largest
+   parts of the simulation.
+
+Left out of what the 1997 game had: sound, trains, motorbikes, ambulances and fire engines,
+several cities, and burnt-out wrecks.
 
 ## Sources
 
