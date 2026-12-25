@@ -5,4 +5,3 @@ bin/
 src/gfx/*.c
 src/gfx/*.h
 src/gfx/*.lst
-src/map_data.c

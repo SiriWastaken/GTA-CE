@@ -4,9 +4,9 @@ DESCRIPTION = "GTA-CE"
 CFLAGS = -Wall -Wextra -Oz
 
 GFX_C = src/gfx/palette.c src/gfx/tileset.c src/gfx/player.c
-EXTRA_C_SOURCES = $(GFX_C) src/map_data.c
+EXTRA_C_SOURCES = $(GFX_C)
 EXTRA_HEADERS = src/gfx/gfx.h
-EXTRA_CLEAN = rm -f src/gfx/*.c src/gfx/*.h src/gfx/*.lst src/map_data.c
+EXTRA_CLEAN = rm -f src/gfx/*.c src/gfx/*.h src/gfx/*.lst
 
 include $(shell cedev-config --makefile)
 
@@ -24,8 +24,16 @@ src/gfx/gfx.h: src/gfx/convimg.yaml src/gfx/tileset.png src/gfx/player.png
 # convimg writes these together with gfx.h
 $(GFX_C): src/gfx/gfx.h ;
 
-src/map_data.c: assets/maps/test.csv
-	$(Q)$(CONVBIN) -l 2 -j csv -k c -i $< -o $@ -n map_tiles
+# The city, four files that go on the calculator next to the program
+MAPS = $(foreach n,0 1 2 3,$(BINDIR)/GTAMAP$n.8xv)
+build: $(MAPS)
+$(OBJDIR)/city.stamp: tools/make_city.py
+	$(Q)$(call MKDIR,$(OBJDIR)/city)
+	$(Q)python3 $< $(OBJDIR)/city
+	$(Q)touch $@
+$(BINDIR)/%.8xv: $(OBJDIR)/city.stamp
+	$(Q)$(call MKDIR,$(BINDIR))
+	$(Q)$(CONVBIN) -l 2 -r -j bin -k 8xv -n $* -i $(OBJDIR)/city/$*.bin -o $@
 
 HOSTCC = cc -std=c11 -Wall -Wextra -g -O1 -fsanitize=address,undefined -Itests/fake
 HOST_SOURCES = src/world.c src/player.c src/map_data.c
