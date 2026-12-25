@@ -7,6 +7,7 @@
 #include "../src/config.h"
 #include "../src/player.h"
 #include "../src/storage.h"
+#include "../src/vehicle.h"
 #include "../src/world.h"
 
 static int px(void) { return player_get()->x / UNITS_PER_PIXEL; }
@@ -15,7 +16,7 @@ static int py(void) { return player_get()->y / UNITS_PER_PIXEL; }
 static void walk(int dx, int dy, int steps)
 {
     while (steps--) {
-        player_step(dx, dy);
+        player_step(&(controls_t){ .dx = dx, .dy = dy });
         world_center(player_get()->x, player_get()->y);
         assert(!world_blocked(px(), py(), 5));
     }
@@ -50,7 +51,7 @@ static void test_wander(void)
         assert(abs(player_get()->x - x) < TILE_SIZE * UNITS_PER_PIXEL);
         assert(abs(player_get()->y - y) < TILE_SIZE * UNITS_PER_PIXEL);
         walk(dx, dy, rand() % 200);
-        assert(player_frame() < 3 && player_get()->heading < 8);
+        assert(walk_frame(player_get()->stride) < 3 && player_get()->heading < 8);
     }
 }
 
@@ -58,6 +59,7 @@ int main(void)
 {
     assert(storage_open());
     world_init();
+    vehicle_init();
     player_init();
     world_center(player_get()->x, player_get()->y);
     assert(!world_blocked(px(), py(), 5));
