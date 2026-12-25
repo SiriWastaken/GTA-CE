@@ -245,7 +245,7 @@ Target: 30 frames per second, or 33.3 ms. Minimum acceptable: 20.
 | Tiles | 25.3 ms | 25.4 ms | about 15 ms |
 | All drawing | 26.4 ms | 26.4 ms | 18 to 21 ms |
 | Simulation | not shown | not shown | 2 to 6 ms |
-| Frames per second | 30 | 30 | 29 to 30 |
+| Frames per second | 30 | 29 | 29 to 30 |
 
 All **measured**. The Phase 1 columns agree, which is why we trust the emulator for
 speed. The last column still has to be confirmed on the calculator. The 30 fps is a
@@ -268,7 +268,8 @@ does, so input and simulation use time that would otherwise be spent waiting.
 
 Fixed pools of 12 cars and 24 people exist only near the player. Every step tries one
 random tile in a ring just off screen, and puts a parked car, a driving car or a person
-there if the tile suits one. They are removed at 248 pixels from the view's centre, just
+there if the tile suits one. Four of the 24 places for people are kept free for
+drivers thrown out of their cars. They are removed at 248 pixels from the view's centre, just
 inside the area that is certain to be loaded. A car you leave far behind is gone.
 
 **Handling.** A car has a speed it wants along its heading and a real velocity, and each

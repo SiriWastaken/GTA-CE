@@ -11,6 +11,7 @@
 #define WALK 256 /* 1/256 pixel per step; TILE_UNITS must be a multiple */
 #define FLEE_STEPS 75
 #define DOWN_STEPS 120
+#define SPARE 4 /* slots kept for drivers thrown out of their cars */
 
 static npc_t npcs[NPC_COUNT];
 static uint8_t turn; /* counts steps, to spread work over several of them */
@@ -174,9 +175,10 @@ static void step(npc_t *n)
     }
 }
 
-static npc_t *add(int x, int y)
+/* Uses one of the first slots only. */
+static npc_t *add(int x, int y, uint8_t slots)
 {
-    for (uint8_t i = 0; i < NPC_COUNT; i++) {
+    for (uint8_t i = 0; i < slots; i++) {
         if (npcs[i].state == NPC_FREE) {
             npcs[i] = (npc_t){
                 .x = x, .y = y, .state = NPC_WALK,
@@ -193,7 +195,7 @@ static void try_spawn(void)
     int x, y;
     if (spawn_pick(&x, &y) &&
         world_tile_at(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL) == TILE_PAVEMENT) {
-        add(x, y);
+        add(x, y, NPC_COUNT - SPARE);
     }
 }
 
@@ -203,7 +205,7 @@ void npc_eject(int x, int y)
     x = x / TILE_UNITS * TILE_UNITS + TILE_UNITS / 2;
     y = y / TILE_UNITS * TILE_UNITS + TILE_UNITS / 2;
     if (!tile_solid(world_tile_at(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL))) {
-        npc_t *n = add(x, y);
+        npc_t *n = add(x, y, NPC_COUNT);
         if (n) {
             n->state = NPC_FLEE;
             n->timer = FLEE_STEPS;
