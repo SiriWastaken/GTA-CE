@@ -92,6 +92,7 @@ static bool must_wait(uint8_t index)
     }
     uint8_t other = vehicle_near(x, y, 15, index);
     if (other == VEHICLE_NONE) {
+        v->waiting = 0;
         return false;
     }
     /* Two cars can end up waiting for each other, so patience runs out. */
@@ -104,12 +105,7 @@ static void drive(uint8_t index)
 
     /* Looking around is the slow part, so each car does it every fourth step. */
     if (((index ^ turn) & 3) == 0) {
-        if (must_wait(index)) {
-            v->speed = 0;
-        } else {
-            v->speed = CRUISE;
-            v->waiting = 0;
-        }
+        v->speed = must_wait(index) ? 0 : CRUISE;
     }
     if (!v->speed) {
         if (v->waiting < 255) {
