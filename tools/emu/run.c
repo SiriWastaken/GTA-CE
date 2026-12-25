@@ -10,7 +10,8 @@
  *
  * Script lines: run MS, press KEY, release KEY, shot FILE.ppm, frames MS (prints
  * how long frames took). Exit status is 0 only if the program ended by itself
- * with its stack intact. */
+ * with its stack intact. The saved game is written to GTASAVE.8xv, which can be
+ * given to the next run. */
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,12 @@
 #define EXIT_ADDRESS 0x3F000
 #define APPVAR 0x15
 
+/* Where new variables and the OS's list of variables go in RAM */
+#define NEW_VARS 0xD30000
+#define NEW_VAR_SIZE 1024
+#define VAR_LIST 0xD3E000
+
+/* A deleted one has an empty name. */
 static struct { char name[9]; uint8_t type; uint32_t address; } vars[32];
 static int var_count;
 static uint32_t flash_next = 0x100000;
@@ -92,6 +99,26 @@ static int find_var(const char *name, uint8_t type)
     }
     return -1;
 }
+
+/* Lists a variable the way the OS does, growing down from the address returned:
+ * type, two unused bytes, address, name length, name. */
+static uint32_t list_var(int i)
+{
+    uint32_t entry = VAR_LIST + 32 * i + 24;
+    int length = strlen(vars[i].name);
+
+    mem_poke_byte(entry, vars[i].type);
+    for (int byte = 0; byte < 3; byte++) {
+        mem_poke_byte(entry - 3 - byte, vars[i].address >> 8 * byte);
+    }
+    mem_poke_byte(entry - 6, length);
+    for (int c = 0; c < length; c++) {
+        mem_poke_byte(entry - 7 - c, vars[i].name[c]);
+    }
+    return entry;
+}
+
+static void to_archive(int i, const uint8_t *data, int size);
 
 static void fail(const char *why, uint32_t address)
 {
@@ -179,7 +206,10 @@ void rom_call(void)
         read_name(OP1 + 1, name);
         found = find_var(name, mem_peek_byte(OP1));
         REG.flags.C = found < 0;
-        if (found >= 0) REG.DE = vars[found].address;
+        if (found >= 0) {
+            REG.DE = vars[found].address;
+            REG.HL = list_var(found);
+        }
         break;
     case 0x21F98: REG.flags.Z = REG.DE >= 0xD00000; break; /* ChkInRam */
     case 0x22180: /* os_GetAppVarData */
@@ -190,7 +220,42 @@ void rom_call(void)
     case 0x21D9C: REG.DE = read24(REG.HL) & 0xFFFF; REG.HL += 2; break;
     case 0x210DC: fill(REG.HL, 0, REG.BC); break;
     case 0x2051C: REG.flags.C = 0; REG.DE = REG.HL; break; /* EnoughMem */
-    case 0x20514: break; /* InsertMem: nothing sits after the program here */
+    case 0x20514: break; /* InsertMem: every variable has room after it here */
+
+    /* Changing variables */
+    case 0x21338: /* CreateVar */
+        read_name(OP1 + 1, vars[var_count].name);
+        vars[var_count].type = REG.A;
+        vars[var_count].address = NEW_VARS + NEW_VAR_SIZE * var_count;
+        mem_poke_byte(vars[var_count].address, REG.HL);
+        mem_poke_byte(vars[var_count].address + 1, REG.HL >> 8);
+        REG.DE = vars[var_count].address;
+        REG.HL = list_var(var_count);
+        if (++var_count == sizeof vars / sizeof *vars) {
+            fail("too many variables", 0);
+        }
+        break;
+    case 0x21434: case 0x21448: /* DelVarArc, Arc_Unarc */
+        read_name(OP1 + 1, name);
+        found = find_var(name, mem_peek_byte(OP1));
+        if (found < 0) {
+            fail("no such variable", REG.PC);
+        } else if (REG.PC == 0x21434) {
+            vars[found].name[0] = 0;
+        } else if (vars[found].address >= 0xD00000) {
+            uint8_t data[NEW_VAR_SIZE];
+            for (int i = 0; i < NEW_VAR_SIZE; i++) {
+                data[i] = mem_peek_byte(vars[found].address + i);
+            }
+            to_archive(found, data, 2 + (data[0] | data[1] << 8));
+        } else {
+            fail("unarchiving is not imitated", REG.PC);
+        }
+        break;
+    case 0x22078: REG.flags.Z = 0; break; /* FindFreeArcSpot */
+    case 0x21D48: REG.flags.Z = !(REG.BC & 0xFFFFFF); break; /* ChkBCIs0 */
+    case 0x228: REG.HL = (REG.HL & 0xFFFF) * (REG.BC & 0xFFFF) & 0xFFFF; break; /* _smulu */
+    case 0x20C: REG.HL = (REG.HL & 0xFFFF) / (REG.BC & 0xFFFF); break;          /* _sdivu */
 
     /* Home screen */
     case 0x207C0: case 0x21D2C: {
@@ -228,11 +293,9 @@ static uint8_t *read_file(const char *path, char name[9], uint8_t *type, int *si
     return bytes + 57 + bytes[55] + 2;
 }
 
-static void archive(const char *path)
+static void to_archive(int i, const uint8_t *data, int size)
 {
-    int size;
-    uint8_t *data = read_file(path, vars[var_count].name, &vars[var_count].type, &size);
-    int name_size = strlen(vars[var_count].name);
+    int name_size = strlen(vars[i].name);
 
     /* Variables never cross a 64 KB flash sector. */
     if ((flash_next & 0xFFFF) + size + 20 > 0x10000) {
@@ -240,10 +303,45 @@ static void archive(const char *path)
     }
     uint8_t *flash = mem.flash.block + flash_next;
     flash[9] = name_size;
-    memcpy(flash + 10, vars[var_count].name, name_size);
+    memcpy(flash + 10, vars[i].name, name_size);
     memcpy(flash + 10 + name_size, data, size);
-    vars[var_count++].address = flash_next;
+    vars[i].address = flash_next;
     flash_next += 10 + name_size + size;
+}
+
+static void archive(const char *path)
+{
+    int size;
+    uint8_t *data = read_file(path, vars[var_count].name, &vars[var_count].type, &size);
+    to_archive(var_count++, data, size);
+}
+
+/* Writes a variable to a file that read_file understands. */
+static void keep(const char *name)
+{
+    char path[32];
+    uint8_t header[74] = { 0 };
+    int i = find_var(name, APPVAR);
+
+    if (i < 0 || vars[i].address >= 0xD00000) {
+        return;
+    }
+    const uint8_t *data = mem.flash.block + vars[i].address + 10 + strlen(name);
+    int size = 2 + (data[0] | data[1] << 8);
+    header[55] = 15;
+    header[57] = size;
+    header[58] = size >> 8;
+    header[59] = APPVAR;
+    memcpy(header + 60, name, strlen(name));
+    snprintf(path, sizeof path, "%s.8xv", name);
+    FILE *file = fopen(path, "wb");
+    if (!file) {
+        perror(path);
+        exit(2);
+    }
+    fwrite(header, 1, sizeof header, file);
+    fwrite(data, 1, size, file);
+    fclose(file);
 }
 
 static void power_on(void)
@@ -331,6 +429,7 @@ static void key(const char *name, bool down)
     static const struct { const char *name; int row, column; } keys[] = {
         { "down", 7, 0 }, { "left", 7, 1 }, { "right", 7, 2 }, { "up", 7, 3 },
         { "clear", 6, 6 }, { "2nd", 1, 5 }, { "alpha", 2, 7 },
+        { "mode", 1, 6 }, { "graph", 1, 0 }, { "enter", 6, 0 },
     };
     for (size_t i = 0; i < sizeof keys / sizeof *keys; i++) {
         if (!strcmp(keys[i].name, name)) {
@@ -351,8 +450,8 @@ int main(int argc, char **argv)
         return 2;
     }
     power_on();
-    static const char *const libraries[] = { "libload", "graphx", "keypadc" };
-    for (int i = 0; i < 3; i++) {
+    static const char *const libraries[] = { "libload", "graphx", "keypadc", "fileioc" };
+    for (int i = 0; i < 4; i++) {
         snprintf(path, sizeof path, "%s/%s.8xv", argv[1], libraries[i]);
         archive(path);
     }
@@ -382,6 +481,7 @@ int main(int argc, char **argv)
         }
     }
     if (state == ENDED && REG.SPL == STACK_TOP) {
+        keep("GTASAVE");
         puts("exited cleanly");
         return 0;
     }
