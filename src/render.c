@@ -1,11 +1,13 @@
 #include "render.h"
 
 #include <graphx.h>
+#include <string.h>
 #include <time.h>
 
 #include "config.h"
 #include "gfx/gfx.h"
 #include "player.h"
+#include "tile_row.h"
 #include "world.h"
 
 #define VIEW_WIDTH GFX_LCD_WIDTH
@@ -14,11 +16,9 @@
 
 enum { COLOR_CLEAR, COLOR_BLACK, COLOR_WHITE }; /* fixed in convimg.yaml */
 
-_Static_assert(tileset_num_tiles == TILE_COUNT, "tileset.png does not match world.h");
+_Static_assert(sizeof tileset_data == TILE_COUNT * TILE_SIZE * TILE_SIZE, "tileset.png does not match world.h");
 
 #define STAT_FRAMES 16
-
-static gfx_tilemap_t tilemap;
 
 /* Totals over the last STAT_FRAMES frames, in clock ticks. */
 static struct {
@@ -30,17 +30,6 @@ static uint8_t hud_dirty; /* buffers whose HUD is out of date */
 
 void render_init(void)
 {
-    tilemap = (gfx_tilemap_t){
-        .map = world_map(),
-        .tiles = tileset_tiles,
-        .tile_width = TILE_SIZE,
-        .tile_height = TILE_SIZE,
-        .type_width = gfx_tile_16_pixel,
-        .type_height = gfx_tile_16_pixel,
-        .width = MAP_WIDTH,
-        .height = MAP_HEIGHT,
-    };
-
     gfx_Begin();
     gfx_SetPalette(palette, sizeof_palette, 0);
     gfx_SetTransparentColor(COLOR_CLEAR);
@@ -69,11 +58,31 @@ static int camera_axis(int player, int view, int map)
 
 static void draw_tiles(int camera_x, int camera_y)
 {
-    /* graphx draws exactly this many tiles. A part-scrolled view shows one more,
-     * and an aligned one must not, or it would read past the end of the map. */
-    tilemap.draw_width = VIEW_WIDTH / TILE_SIZE + (camera_x % TILE_SIZE != 0);
-    tilemap.draw_height = VIEW_HEIGHT / TILE_SIZE + (camera_y % TILE_SIZE != 0);
-    gfx_Tilemap(&tilemap, camera_x, camera_y);
+    const uint8_t *map = world_map() + camera_y / TILE_SIZE * MAP_WIDTH + camera_x / TILE_SIZE;
+    uint8_t *dst = gfx_vbuffer[0];
+    uint8_t cut_x = camera_x % TILE_SIZE;
+    uint8_t line = camera_y % TILE_SIZE;
+
+    for (uint8_t left = VIEW_HEIGHT; left; map += MAP_WIDTH) {
+        uint8_t lines = TILE_SIZE - line;
+        if (lines > left) {
+            lines = left;
+        }
+        if (cut_x) {
+            /* The last tile runs over into the start of the next screen line.
+             * The first tile is drawn after it and covers that again. */
+            uint8_t width = TILE_SIZE - cut_x;
+            tile_row(dst + width, map + 1, VIEW_WIDTH / TILE_SIZE, line, lines);
+            tile_right_part(dst, *map, width, line, lines);
+        } else {
+            tile_row(dst, map, VIEW_WIDTH / TILE_SIZE, line, lines);
+        }
+        dst += lines * GFX_LCD_WIDTH;
+        left -= lines;
+        line = 0;
+    }
+    /* The very last tile ran over into the HUD. */
+    memset(dst, COLOR_BLACK, TILE_SIZE);
 }
 
 static void draw_player(const player_t *player, int camera_x, int camera_y)

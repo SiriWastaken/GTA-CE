@@ -7,13 +7,12 @@ palettes:
     images: automatic
 
 converts:
-  - name: tileset
+  # One strip, 256 bytes per tile with no size header: see src/tile_row.S.
+  - name: tiles
     palette: palette
-    tilesets:
-      tile-width: 16
-      tile-height: 16
-      images:
-        - tileset.png
+    width-and-height: false
+    images:
+      - tileset.png
   - name: player
     palette: palette
     tilesets:
@@ -28,5 +27,5 @@ outputs:
     palettes:
       - palette
     converts:
-      - tileset
+      - tiles
       - player
