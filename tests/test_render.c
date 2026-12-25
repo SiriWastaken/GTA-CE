@@ -6,48 +6,56 @@
 
 #include "../src/render.c"
 
-static uint8_t screen[VIEW_HEIGHT][VIEW_WIDTH];
-static uint8_t drawn[VIEW_HEIGHT][VIEW_WIDTH];
+uint8_t screen[GFX_LCD_HEIGHT][GFX_LCD_WIDTH];
 static int player_pixels;
 
-static void sprite(const gfx_sprite_t *s, int x, int y, int transparent)
+/* What src/tile_row.S does, in C. The real one is tested by tools/emu. */
+static void tile_part(uint8_t *dst, uint8_t tile, int skip, int first, int lines)
 {
-    for (int i = 0; i < s->width * s->height; i++) {
-        int sx = x + i % s->width, sy = y + i / s->width;
-        if (sx < 0 || sy < 0 || sx >= VIEW_WIDTH || sy >= VIEW_HEIGHT ||
-            (transparent && s->data[i] == COLOR_CLEAR)) {
-            continue;
+    for (int y = 0; y < lines; y++) {
+        for (int x = skip; x < TILE_SIZE; x++) {
+            int at = (first + y) * TILE_SIZE + x;
+            dst[y * GFX_LCD_WIDTH + x - skip] = tileset_data[tile * 256 + at];
         }
-        screen[sy][sx] = s->data[i];
-        drawn[sy][sx] = 1;
-        player_pixels += transparent;
     }
+}
+
+void tile_row(uint8_t *dst, const uint8_t *map, uint8_t count, uint8_t first, uint8_t lines)
+{
+    for (int i = 0; i < count; i++) {
+        tile_part(dst + i * TILE_SIZE, map[i], 0, first, lines);
+    }
+}
+
+void tile_right_part(uint8_t *dst, uint8_t tile, uint8_t width, uint8_t first, uint8_t lines)
+{
+    tile_part(dst, tile, TILE_SIZE - width, first, lines);
 }
 
 void gfx_TransparentSprite(const gfx_sprite_t *s, int x, int y)
 {
-    sprite(s, x, y, 1);
-}
-
-/* Draws exactly draw_width x draw_height tiles, like the real library. */
-void gfx_Tilemap(const gfx_tilemap_t *map, unsigned x, unsigned y)
-{
-    for (int row = 0; row < map->draw_height; row++) {
-        for (int col = 0; col < map->draw_width; col++) {
-            unsigned tx = x / TILE_SIZE + col, ty = y / TILE_SIZE + row;
-            assert(tx < map->width && ty < map->height);
-            sprite(map->tiles[map->map[ty * map->width + tx]],
-                   col * TILE_SIZE - (int)(x % TILE_SIZE),
-                   row * TILE_SIZE - (int)(y % TILE_SIZE), 0);
+    for (int i = 0; i < s->width * s->height; i++) {
+        if (s->data[i] != COLOR_CLEAR) {
+            screen[y + i / s->width][x + i % s->width] = s->data[i];
+            player_pixels++;
         }
     }
 }
 
-static void check_view(int x, int y)
+static void check_view(int camera_x, int camera_y)
 {
-    memset(drawn, 0, sizeof drawn);
-    draw_tiles(x, y);
-    assert(!memchr(drawn, 0, sizeof drawn));
+    draw_tiles(camera_x, camera_y);
+    for (int y = 0; y < VIEW_HEIGHT; y++) {
+        for (int x = 0; x < VIEW_WIDTH; x++) {
+            int mx = camera_x + x, my = camera_y + y;
+            int tile = world_map()[my / TILE_SIZE * MAP_WIDTH + mx / TILE_SIZE];
+            assert(screen[y][x] ==
+                   tileset_data[tile * 256 + my % TILE_SIZE * TILE_SIZE + mx % TILE_SIZE]);
+        }
+    }
+    for (int x = 0; x < TILE_SIZE; x++) {
+        assert(screen[VIEW_HEIGHT][x] == COLOR_BLACK);
+    }
 }
 
 int main(int argc, char **argv)
