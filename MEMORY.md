@@ -76,3 +76,19 @@ libraries, which shows only that the baseline is small.
 | **Total** | **About 230 KB** |
 
 The archive is plentiful compared with RAM. That is why map compression can wait.
+
+## Enforcing the budget
+
+Tested by building deliberately oversized programs:
+
+- **BSS over the limit fails the build.** The linker reported an overflow of 1,310
+  bytes for a 62,000-byte array.
+- **An oversized program image does not fail.** A 70 KB image built successfully,
+  and `convbin` split it into two extra AppVars. Phase 1 needs its own check that
+  stops the build above 49,152 bytes.
+
+Rules:
+
+1. Pool sizes live in `config.h`, with `_Static_assert` on every pooled struct.
+2. A change to a pool updates this file in the same commit.
+3. The size report comes from the built `.obj`, not from hand arithmetic.
