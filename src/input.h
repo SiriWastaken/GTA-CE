@@ -2,12 +2,14 @@
 #define INPUT_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
-/* Reads the keypad. The functions below describe the last poll. */
-void input_poll(void);
+typedef struct {
+    int8_t dx, dy; /* arrows: -1 is left or up */
+    bool use;      /* went down since the last poll: get in or out */
+    bool quit;
+} controls_t;
 
-int input_dx(void); /* -1 left, 1 right */
-int input_dy(void); /* -1 up, 1 down */
-bool input_quit(void);
+controls_t input_poll(void);
 
 #endif
