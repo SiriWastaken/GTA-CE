@@ -122,3 +122,22 @@ static void draw_hud(void)
     gfx_PrintString(" MS   FPS ");
     gfx_PrintUInt(shown_fps, 1);
 }
+
+void render_frame(void)
+{
+    const player_t *player = player_get();
+    int camera_x = camera_axis(player->x, VIEW_WIDTH, MAP_WIDTH_PIXELS);
+    int camera_y = camera_axis(player->y, VIEW_HEIGHT, MAP_HEIGHT_PIXELS);
+
+    /* Without this the first draw call waits for the screen, and that wait
+     * would be counted as drawing. */
+    gfx_Wait();
+    clock_t start = clock();
+    draw_tiles(camera_x, camera_y);
+    stats.tiles += clock() - start;
+    draw_player(player, camera_x, camera_y);
+    draw_hud();
+    stats.draw += clock() - start;
+    stats.frames++;
+    gfx_SwapDraw();
+}
