@@ -36,16 +36,16 @@ bool npc_near(int x, int y, uint8_t range)
     return false;
 }
 
+/* Only turns back or keeps going, because turning off is only safe in the
+ * middle of a tile. */
 static void flee(npc_t *n, int x, int y)
 {
-    int dx = n->x - x, dy = n->y - y;
-
     n->state = NPC_FLEE;
     n->timer = FLEE_STEPS;
-    if (abs(dx) > abs(dy)) {
-        n->direction = dx > 0 ? 1 : 3;
+    if (n->direction & 1) {
+        n->direction = n->x > x ? 1 : 3;
     } else {
-        n->direction = dy > 0 ? 2 : 0;
+        n->direction = n->y > y ? 2 : 0;
     }
 }
 
