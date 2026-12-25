@@ -6,18 +6,19 @@ uses no Rockstar source, assets or map data.
 
 ## Status
 
-You can walk and drive around a city of 256×256 tiles, with people and traffic. There
-are no missions and no saves yet.
+A city of 256×256 tiles with people, traffic, police, weapons, shops, ten phone
+missions and a saved game. The police, missions and saves have not been on a real
+calculator yet.
 
 | Phase | Goal | State |
 |---|---|---|
 | 0 | Research, architecture, memory budget | Done |
 | 1 | Tile renderer, walking player, camera, collision | Done, run on a CE-T Python Edition |
-| 2 | Chunked world larger than RAM holds | Built, run in an emulator only |
-| 3 | Vehicles | Built, run in an emulator only |
-| 4 | People, traffic and simulation budget | Built, run in an emulator only |
-| 5 | Missions and saves | Not started |
-| 6 | Profiling, optimisation, polish | Not started |
+| 2 | Chunked world larger than RAM holds | Done, run on a CE-T Python Edition |
+| 3 | Vehicles | Done, run on a CE-T Python Edition |
+| 4 | People, traffic and simulation budget | Done, run on a CE-T Python Edition |
+| 5 | Police, weapons, missions, shops, saves | Built, run in an emulator only |
+| 6 | Profiling, optimisation, polish | First round done, emulator only |
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): environment, design, project layout, risks
 - [MEMORY.md](MEMORY.md): memory map and byte budget
@@ -44,6 +45,7 @@ There is also a small emulator that needs no calculator ROM. It downloads
 ```sh
 sh tools/emu/setup.sh
 make emu        # plays tools/emu/smoke.txt, screenshots go to obj/
+make same       # plays one game here and in the emulator and compares them
 ```
 
 ## Play
@@ -56,21 +58,44 @@ start other native programs, for example from a shell like Cesium. On OS 5.5 and
 later, native programs also need
 [arTIfiCE](https://github.com/YvanTT/arTIfiCE/releases).
 
+**Coming from an older build, replace all five files.** The game refuses old map
+files. It needs about 72 KB of free RAM; see [MEMORY.md](MEMORY.md).
+
 | Key | On foot | In a car |
 |---|---|---|
 | Up, Down | Walk | Accelerate; brake and reverse |
 | Left, Right | Walk | Steer |
-| 2nd | Get into the nearest car | Get out, when almost stopped |
-| Alpha | Punch | |
-| Clear | Quit | Quit |
+| 2nd or Enter | Get into the nearest car | Get out, when almost stopped |
+| Alpha | Punch or shoot; hold to keep shooting | Arm the bomb, if there is one |
+| Mode | Next weapon | |
+| Clear | Pause: map, save and quit | The same |
+| Graph | Show frame times instead of the status bar | The same |
 
-The three cars handle differently: the sedan is ordinary, the red sports car is fast
-and slides, and the taxi is slow and grippy. Taking a car from traffic throws its
-driver out.
+In the menus, use the arrows and Enter.
 
-The bar at the bottom shows, averaged over 16 frames, the milliseconds spent on the
-simulation and on drawing, and the frames per second. Neither time includes waiting
-for the screen.
+- **Goal.** Make $500,000. Everything pays: hits, wrecks, stolen cars you sell, and
+  most of all missions. The multiplier (`x2`) multiplies all of it.
+- **Missions.** The white arrow leads to the nearest ringing phone. Walk up to it. The
+  yellow arrow then leads to the job. Each mission you finish raises the multiplier.
+- **Police.** Crimes raise the wanted level, shown as caps at the bottom right. From
+  level 2 they shoot, from level 3 they block roads. Stay out of their sight for 15
+  seconds to lose a level, or find a bribe or a spray shop.
+- **Busted** halves the multiplier. **Wasted** costs a life. Both take your weapons and
+  fail the mission.
+- **Shops** work by stopping a car on their sign: spray ($500, repairs the car and
+  clears the wanted level), bomb ($300) and car sale. They are marked on the map.
+- **Crates** hold weapons, armour, health, bribes, lives and a timed frenzy. They come
+  back after two minutes.
+- **Saving** happens only with SAVE AND QUIT. It keeps money, lives, multiplier and
+  finished missions, not your position or weapons.
+
+## Known limits
+
+- No sound: the calculator has no speaker.
+- In a big fight at wanted level 4 the frame rate drops to 20 to 26 per second in the
+  emulator. The game itself keeps its speed.
+- A car you leave far behind is gone.
+- Quitting any other way than SAVE AND QUIT loses progress.
 
 ## Changing the art and map
 
