@@ -49,3 +49,18 @@ covers the HUD, missions, input and mistakes in this estimate.
 
 Graphics take 81% of the total. The entire chunk pool takes 9%. Saving memory
 therefore means managing art, not shrinking map tiles.
+
+## Program image (user memory)
+
+| Part | Budget | Basis |
+|---|---|---|
+| Our code | 32,768 | Estimated |
+| Constants, tables, text | 8,192 | Estimated |
+| Reserve | 8,192 | |
+| **Image limit** | **49,152** | |
+| CE libraries | 14,076 | Measured AppVar data for `graphx`, `keypadc`, `fileioc` |
+
+LibLoad copies library code into user memory after the program, not into BSS. The
+14,076 bytes include loader metadata, so the real cost should be slightly lower.
+Players would need roughly 64 KB of free RAM. The probe itself was 993 bytes before
+libraries, which shows only that the baseline is small.
