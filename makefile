@@ -36,16 +36,12 @@ $(BINDIR)/%.8xv: $(OBJDIR)/city.stamp
 	$(Q)$(CONVBIN) -l 2 -r -j bin -k 8xv -n $* -i $(OBJDIR)/city/$*.bin -o $@
 
 HOSTCC = cc -std=c11 -Wall -Wextra -g -O1 -fsanitize=address,undefined -Itests/fake
-HOST_SOURCES = src/world.c src/player.c src/map_data.c
+HOST_SOURCES = tests/fake/vars.c $(filter-out src/main.c src/input.c src/render.c,$(wildcard src/*.c))
+TESTS = $(patsubst tests/%.c,%,$(wildcard tests/test_*.c))
 
-# "make -j2 check" runs both at once
-.PHONY: check test_walk test_render
-check: test_walk test_render
-test_walk: $(HOST_SOURCES)
-	$(Q)$(call MKDIR,$(OBJDIR))
-	$(Q)$(HOSTCC) tests/test_walk.c $(HOST_SOURCES) -o $(OBJDIR)/test_walk
-	$(Q)$(OBJDIR)/test_walk
-test_render: $(HOST_SOURCES) $(GFX_C)
-	$(Q)$(call MKDIR,$(OBJDIR))
-	$(Q)$(HOSTCC) tests/test_render.c $(HOST_SOURCES) $(GFX_C) -o $(OBJDIR)/test_render
-	$(Q)$(OBJDIR)/test_render
+# "make -j4 check" runs the tests at the same time
+.PHONY: check $(TESTS)
+check: $(TESTS)
+$(TESTS): $(GFX_C) $(OBJDIR)/city.stamp
+	$(Q)$(HOSTCC) tests/$@.c $(HOST_SOURCES) $(GFX_C) -o $(OBJDIR)/$@
+	$(Q)$(OBJDIR)/$@
