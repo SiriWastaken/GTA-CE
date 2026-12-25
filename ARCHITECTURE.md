@@ -305,3 +305,15 @@ void           render_init(void);
 void           render_frame(void);
 void           render_shutdown(void);
 ```
+
+### 3.15 Subsystem costs
+
+| Subsystem | Static memory | Main performance concern |
+|---|---|---|
+| `input` | Under 32 bytes | None expected |
+| `storage` | 1,024 bytes of scratch | Flash reads on chunk load |
+| `world` | 6,432 bytes | Tile lookups during collision |
+| `game` | 684 bytes of entities | Number of active entities |
+| `render` | 37,696 bytes | Pixel copying |
+
+[MEMORY.md](MEMORY.md) breaks these down.
