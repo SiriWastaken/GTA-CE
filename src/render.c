@@ -6,6 +6,7 @@
 
 #include "config.h"
 #include "gfx/gfx.h"
+#include "npc.h"
 #include "player.h"
 #include "sprites.h"
 #include "tile_row.h"
@@ -133,13 +134,27 @@ static void draw_cars(void)
     }
 }
 
+static void draw_people(bool down)
+{
+    for (uint8_t i = 0; i < NPC_COUNT; i++) {
+        const npc_t *n = npc_get(i);
+        if (n->state == NPC_FREE || (n->state == NPC_DOWN) != down) {
+            continue;
+        }
+        const gfx_rletsprite_t *sprite =
+            down ? sprite_person_down(n->look + 1)
+                 : sprite_person(n->look + 1, n->direction * 2, walk_frame(n->stride));
+        draw_centered(sprite, n->x, n->y, PERSON_SIZE);
+    }
+}
+
 static void draw_player(void)
 {
     const player_t *player = player_get();
 
     if (player->vehicle == VEHICLE_NONE) {
-        draw_centered(player_tiles[player->heading * 3 + walk_frame(player->stride)],
-                      player->x, player->y, PERSON_SIZE);
+        uint8_t frame = player->punch ? 1 : walk_frame(player->stride);
+        draw_centered(sprite_person(0, player->heading, frame), player->x, player->y, PERSON_SIZE);
     }
 }
 
@@ -204,6 +219,8 @@ void render_frame(clock_t simulation)
     gfx_Wait();
     clock_t start = clock();
     draw_tiles();
+    draw_people(true); /* on the ground, so under everything else */
+    draw_people(false);
     draw_player();
     draw_cars();
     draw_hud();
