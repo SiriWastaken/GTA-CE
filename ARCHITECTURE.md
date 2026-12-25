@@ -412,3 +412,13 @@ certain number in this document. Chunk streaming stays out until Phase 2.
 3. Full redraw every frame, with a 30 fps target and a 20 fps minimum.
 4. 96 tiles in RAM at once.
 5. `.8xp` program with the standard CE libraries.
+
+## Sources
+
+- Toolchain v15.0 headers, makefile, linker script, startup code and `graphx` source
+- [Toolchain hardware overview](https://ce-programming.github.io/toolchain/static/hardware.html)
+  and [FAQ](https://ce-programming.github.io/toolchain/static/faq.html)
+- WikiTI: [wait states](https://wikiti.brandonw.net/index.php?title=84PCE:Wait_States),
+  [flash controller](https://wikiti.brandonw.net/index.php?title=84PCE:Ports:1000),
+  [LCD controller](https://wikiti.brandonw.net/index.php?title=84PCE:Ports:4000)
+- [arTIfiCE releases](https://github.com/YvanTT/arTIfiCE/releases)
