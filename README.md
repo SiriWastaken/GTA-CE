@@ -68,7 +68,7 @@ files. It needs about 72 KB of free RAM; see [MEMORY.md](MEMORY.md).
 | 2nd or Enter | Get into the nearest car | Get out, when almost stopped |
 | Alpha | Punch or shoot; hold to keep shooting | Arm the bomb, if there is one |
 | Mode | Next weapon | |
-| Clear | Pause: map, save and quit | The same |
+| Clear | Pause: map, quit with or without saving | The same |
 | Graph | Show frame times instead of the status bar | The same |
 
 In the menus, use the arrows and Enter.
@@ -87,15 +87,16 @@ In the menus, use the arrows and Enter.
 - **Crates** hold weapons, armour, health, bribes, lives and a timed frenzy. They come
   back after two minutes.
 - **Saving** happens only with SAVE AND QUIT. It keeps money, lives, multiplier and
-  finished missions, not your position or weapons.
+  finished missions, not your position or weapons. There is one save: starting a new game
+  and saving it replaces the old one. Clear in the pause menu also saves and quits.
 
 ## Known limits
 
 - No sound: the calculator has no speaker.
 - In a big fight at wanted level 4 the frame rate drops to 20 to 26 per second in the
-  emulator. The game itself keeps its speed.
+  emulator, and single frames take up to 55 ms. The game itself keeps its speed.
 - A car you leave far behind is gone.
-- Quitting any other way than SAVE AND QUIT loses progress.
+- Turning the calculator off or resetting it during play loses progress since the last save.
 
 ## Changing the art and map
 
