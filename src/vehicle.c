@@ -177,9 +177,12 @@ void vehicle_drive(uint8_t index, int throttle, int steer)
         }
     }
 
+    /* A shoved car has nobody on the brake, so let it slide. */
+    uint8_t grip = v->driver == DRIVER_NONE ? 1 : h->grip;
+
     /* At most 1500 * 127, so this fits in 24 bits. */
-    v->vx += (v->speed * angle_x(v->angle) / 128 - v->vx) * h->grip / 8;
-    v->vy += (v->speed * angle_y(v->angle) / 128 - v->vy) * h->grip / 8;
+    v->vx += (v->speed * angle_x(v->angle) / 128 - v->vx) * grip / 8;
+    v->vy += (v->speed * angle_y(v->angle) / 128 - v->vy) * grip / 8;
     if (!v->speed && abs(v->vx) < 8 && abs(v->vy) < 8) {
         v->vx = v->vy = 0; /* rounding would keep it creeping forever */
     }
