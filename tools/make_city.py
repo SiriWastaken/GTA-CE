@@ -65,3 +65,33 @@ def lay_roads(columns, rows):
                 fill(x - 1, y, x - 1, y + 1, CROSSING_H)
             if x != columns[-1]:
                 fill(x + 2, y, x + 2, y + 1, CROSSING_H)
+
+
+def building(x0, y0, x1, y1, style):
+    """A roof with edges. It must be at least 2x2."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            column = 0 if x == x0 else 2 if x == x1 else 1
+            row = 0 if y == y0 else 2 if y == y1 else 1
+            city[y][x] = ROOF + style * 9 + row * 3 + column
+            if row == column == 1 and rng.random() < 0.12:
+                city[y][x] = VENT + style
+
+
+def split(start, end, smallest, largest, gap):
+    """Cuts a span into random lengths with a gap between them."""
+    parts = []
+    while end - start + 1 >= smallest:
+        length = rng.randint(smallest, largest)
+        if end - start + 1 - length < smallest + gap:
+            length = end - start + 1
+        parts.append((start, start + length - 1))
+        start += length + gap
+    return parts
+
+
+def meadow(x0, y0, x1, y1, trees):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            r = rng.random()
+            city[y][x] = TREE if r < trees else TUFT if r < trees + 0.15 else GRASS
