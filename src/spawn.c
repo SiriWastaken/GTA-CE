@@ -8,10 +8,11 @@
  * rest is room for half a car and for the middle not being on a tile corner. */
 #define SEEN_X 12
 #define SEEN_Y 9
-#define RANGE 15
+#define RANGE 14
 
-/* Chunks are certain to be loaded up to 256 pixels from the player. */
-#define TOO_FAR (256 * UNITS_PER_PIXEL)
+/* Chunks are only certain to be loaded up to 256 pixels from the player, and
+ * things still move after this is checked. */
+#define TOO_FAR (248 * UNITS_PER_PIXEL)
 
 static uint16_t seed;
 static int center_x, center_y;
