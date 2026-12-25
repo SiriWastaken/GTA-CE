@@ -25,3 +25,27 @@ excluding VRAM, but the game cannot use all of it.
 - **VRAM is full.** Two buffers use every byte.
 - **LCD cursor memory is not spare.** `graphx` runs its fast screen-fill code there.
 - **The heap is what BSS leaves over.** We do not plan to use it.
+
+## Static pools (BSS)
+
+| Pool | Owner | Calculation | Bytes |
+|---|---|---|---|
+| Tile pixels | `render` | 96 × 258 | 24,768 |
+| Sprite pixels | `render` | Fixed cap | 12,288 |
+| Tile pointers | `render` | 96 × 3 | 288 |
+| View map | `render` | 22 × 16 | 352 |
+| Chunk pool | `world` | 16 × 256 | 4,096 |
+| Chunk tags | `world` | 16 × 2 | 32 |
+| Tile flags | `world` | 256 × 1 | 256 |
+| Persistent store | `world` | Fixed cap | 2,048 |
+| NPCs | `game` | 24 × 20 | 480 |
+| Vehicles | `game` | 12 × 17 | 204 |
+| Scratch | `storage` | Fixed cap | 1,024 |
+| **Total** | | | **45,836** |
+| **Unallocated** | | 60,690 − 45,836 | **14,854** |
+
+Measured: the probe's `.bss` section is exactly 45,836 bytes. The unallocated part
+covers the HUD, missions, input and mistakes in this estimate.
+
+Graphics take 81% of the total. The entire chunk pool takes 9%. Saving memory
+therefore means managing art, not shrinking map tiles.
