@@ -13,3 +13,15 @@ if [ "$have" != "$want" ]; then
     exit 1
 fi
 echo "ok   toolchain $have"
+
+bin=$(cedev-config --prefix)/bin
+status=0
+for tool in ez80-clang ez80-link convimg convbin cemu-autotester; do
+    if [ -x "$bin/$tool" ]; then
+        echo "ok   $tool"
+    else
+        echo "FAIL $tool is missing from $bin"
+        status=1
+    fi
+done
+exit $status
