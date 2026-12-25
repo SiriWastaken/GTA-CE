@@ -226,10 +226,9 @@ erased, and it complicates double buffering.
 
 A single buffer would free 76,800 bytes but show tearing and flicker.
 
-`gfx_Tilemap` took 25.3 ms per frame on the calculator. Its tiles are drawn with
-`LDIR`, which spends most of its time on instruction fetches. `src/tile_row.S` instead
-draws one row of pixels across all visible tiles with unrolled 24-bit loads and pushes,
-and takes about 15 ms. It borrows the stack pointer, which is safe because interrupts
+`gfx_Tilemap` took 25.3 ms per frame on the calculator. It runs about 19 bytes of code
+for each 16-pixel line of a tile, and each byte costs 4 cycles to fetch. Our own
+`src/tile_row.S` needs 7 bytes per line and takes about 15 ms. It borrows the stack pointer, which is safe because interrupts
 stay off for the whole program. The host test uses a C stand-in to check that
 the view has no gaps at any camera position; the assembly itself is checked by looking at
 emulator screenshots.
