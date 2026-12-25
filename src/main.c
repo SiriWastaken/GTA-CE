@@ -2,11 +2,10 @@
 #include <ti/screen.h>
 #include <time.h>
 
+#include "game.h"
 #include "input.h"
-#include "player.h"
 #include "render.h"
 #include "storage.h"
-#include "world.h"
 
 #define STEP_TICKS (CLOCKS_PER_SEC / 30)
 #define MAX_STEPS 2 /* per frame; a slow frame then slows the game down */
@@ -25,28 +24,34 @@ int main(void)
         show_missing_map();
         return 1;
     }
-    world_init();
-    player_init();
-    world_center(player_get()->x, player_get()->y);
+    game_init();
     render_init();
 
     clock_t last = clock(), pending = 0;
-    while (input_poll(), !input_quit()) {
+    bool use = false; /* kept until a step has seen it */
+    while (true) {
+        controls_t controls = input_poll();
+        if (controls.quit) {
+            break;
+        }
+        use |= controls.use;
+
         clock_t now = clock();
         pending += now - last;
         last = now;
         if (pending < STEP_TICKS) {
             continue;
         }
-        for (int i = 0; i < MAX_STEPS && pending >= STEP_TICKS; i++) {
-            player_step(input_dx(), input_dy());
-            world_center(player_get()->x, player_get()->y);
+        for (uint8_t i = 0; i < MAX_STEPS && pending >= STEP_TICKS; i++) {
+            controls.use = use;
+            use = false;
+            game_step(&controls);
             pending -= STEP_TICKS;
         }
         if (pending >= STEP_TICKS) {
             pending = 0;
         }
-        render_frame();
+        render_frame(clock() - now);
     }
 
     render_shutdown();
