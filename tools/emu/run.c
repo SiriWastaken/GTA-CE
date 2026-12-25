@@ -9,7 +9,8 @@
  * the game gets along with the OS.
  *
  * Script lines: run MS, press KEY, release KEY, shot FILE.ppm, frames MS (prints
- * how long frames took), poke HEX_ADDRESS=BYTE. Exit status is 0 only if the program ended by itself
+ * how long frames took), poke HEX_ADDRESS=BYTE,
+ * peek HEX_ADDRESS (three bytes), profile MS (writes addresses to profile.txt). Exit status is 0 only if the program ended by itself
  * with its stack intact. The saved game is written to GTASAVE.8xv, which can be
  * given to the next run. */
 #include <stdarg.h>
@@ -474,11 +475,24 @@ int main(int argc, char **argv)
                 if (frames[i]) printf(" %dms x%d", i, frames[i]);
             }
             putchar('\n');
+        } else if (!strcmp(command, "profile")) {
+            /* Where the program is, 20 times per millisecond */
+            FILE *file = fopen("profile.txt", "w");
+            emu_set_run_rate(20000);
+            for (int i = 0; i < atoi(value) * 20 && state == RUNNING; i++) {
+                emu_run(1);
+                fprintf(file, "%06x\n", REG.PC);
+            }
+            emu_set_run_rate(1000);
+            fclose(file);
         } else if (!strcmp(command, "poke")) {
             unsigned address, byte;
             if (sscanf(value, "%x=%u", &address, &byte) == 2) {
                 mem_poke_byte(address, byte);
             }
+        } else if (!strcmp(command, "peek")) {
+            unsigned address = strtoul(value, NULL, 16);
+            printf("%06x: %u\n", address, read24(address));
         } else if (!strcmp(command, "shot")) {
             screenshot(value);
         } else {
