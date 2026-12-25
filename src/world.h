@@ -4,30 +4,46 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The order must match tools/make_art.py. */
+/* The order must match tools/make_art.py and tools/make_city.py. */
 enum {
     TILE_GRASS,
     TILE_GRASS_TUFT,
     TILE_PAVEMENT,
-    TILE_ROAD,
-    TILE_ROAD_DASH_V,
-    TILE_ROAD_DASH_H,
-    TILE_CROSSING_V,
+    TILE_JUNCTION, /* also plain tarmac in car parks */
+    TILE_ROAD_UP,
+    TILE_ROAD_RIGHT,
+    TILE_ROAD_DOWN,
+    TILE_ROAD_LEFT,
+    TILE_CROSSING_V, /* on a vertical road */
     TILE_CROSSING_H,
-    TILE_WATER,
     TILE_SAND,
+    TILE_PARKING,
+    TILE_WATER, /* this and everything after it is solid */
     TILE_TREE,
     TILE_FENCE,
-    TILE_ROOF, /* two 3x3 roofs, then one vent for each */
-    TILE_COUNT = TILE_ROOF + 20
+    TILE_ROOF, /* three 3x3 roofs, then one vent for each */
+    TILE_COUNT = TILE_ROOF + 30
 };
 
-#define TILE_FLAG_SOLID 1
+static inline bool tile_solid(uint8_t tile)
+{
+    return tile >= TILE_WATER;
+}
 
-uint8_t *world_map(void);
-uint8_t world_tile_flags(uint8_t tile);
+void world_init(void);
 
-/* Tests a square of side 2 * half around a pixel. Outside the map is solid. */
-bool world_blocked(int x, int y, int half);
+/* Keeps the 3x3 chunks around a world position loaded. Returns how many had to
+ * be loaded. */
+uint8_t world_center(int x, int y);
+
+/* The rest work in pixels, and only near the last world_center position.
+ * Anything not loaded or off the map reads as water. */
+uint8_t world_tile_at(int x, int y);
+
+/* Tests a square of side 2 * half around a pixel. */
+bool world_blocked(int x, int y, uint8_t half);
+
+/* Copies count tile numbers going right from a tile position. */
+void world_copy_row(uint8_t tile_x, uint8_t tile_y, uint8_t count, uint8_t *dst);
 
 #endif
