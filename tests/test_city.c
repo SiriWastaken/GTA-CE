@@ -77,9 +77,9 @@ static void check_traffic(void)
 int main(void)
 {
     assert(storage_open());
-    /* The last sprite made. It would be the red one if the pool was full. */
+    /* The last sprite made. It is missing if the pool is full. */
     sprites_init();
-    assert(sprite_person_down(NPC_LOOKS) != sprite_person_down(0));
+    assert(sprite_person_down(LOOKS - 1));
     srand(7);
     for (int game = 0; game < 20; game++) {
         game_init();

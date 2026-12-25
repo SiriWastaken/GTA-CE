@@ -7,7 +7,7 @@
 #define VEHICLE_COUNT 12
 #define VEHICLE_NONE 255
 
-typedef enum { SEDAN, SPORTS, TAXI, VEHICLE_KINDS } vehicle_kind_t;
+typedef enum { SEDAN, SPORTS, TAXI, POLICE, VAN, VEHICLE_KINDS } vehicle_kind_t;
 
 typedef enum {
     DRIVER_FREE, /* slot not in use */

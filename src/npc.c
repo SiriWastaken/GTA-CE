@@ -182,7 +182,8 @@ static npc_t *add(int x, int y, uint8_t slots)
         if (npcs[i].state == NPC_FREE) {
             npcs[i] = (npc_t){
                 .x = x, .y = y, .state = NPC_WALK,
-                .direction = spawn_random() & 3, .look = spawn_random() % NPC_LOOKS,
+                .direction = spawn_random() & 3, 
+                .look = LOOK_CIVILIAN + spawn_random() % (LOOK_POLICE - LOOK_CIVILIAN),
             };
             return &npcs[i];
         }

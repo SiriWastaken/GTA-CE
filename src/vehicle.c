@@ -7,7 +7,7 @@
 #include "config.h"
 #include "world.h"
 
-/* Three ways of handling from one model. The car wants to move along its angle
+/* All ways of handling from one model. The car wants to move along its angle
  * at speed. Every step its real velocity closes grip / 8 of the gap, so a low
  * grip makes it slide in corners. */
 typedef struct {
@@ -23,6 +23,8 @@ static const handling_t handling[VEHICLE_KINDS] = {
     [SEDAN] = { "SEDAN", 1000, 20, 60, 6, 6 },
     [SPORTS] = { "SPORTS", 1500, 36, 70, 7, 2 },
     [TAXI] = { "TAXI", 850, 28, 80, 7, 8 },
+    [POLICE] = { "POLICE CAR", 1250, 32, 80, 7, 6 },
+    [VAN] = { "VAN", 700, 14, 45, 5, 7 },
 };
 
 static vehicle_t vehicles[VEHICLE_COUNT];

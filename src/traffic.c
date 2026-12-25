@@ -31,6 +31,12 @@ static uint8_t count(driver_t driver)
     return n;
 }
 
+static vehicle_kind_t random_kind(void)
+{
+    uint8_t kind = spawn_random() & 3;
+    return kind == POLICE ? VAN : kind;
+}
+
 static bool is_lane(uint8_t tile)
 {
     return tile >= TILE_ROAD_UP && tile <= TILE_ROAD_LEFT;
@@ -139,12 +145,11 @@ static void try_spawn(void)
         /* A parking space is two tiles long. Park in the middle of it. */
         y += world_tile_at(px, py + TILE_SIZE) == TILE_PARKING ? TILE_UNITS / 2 : -TILE_UNITS / 2;
         if (vehicle_near(x, y, 15, VEHICLE_NONE) == VEHICLE_NONE) {
-            vehicle_spawn(x, y, spawn_random() & 128, spawn_random() % VEHICLE_KINDS, DRIVER_NONE);
+            vehicle_spawn(x, y, spawn_random() & 128, random_kind(), DRIVER_NONE);
         }
     } else if (is_lane(tile) && count(DRIVER_TRAFFIC) < MAX_DRIVING &&
                vehicle_near(x, y, ROOM, VEHICLE_NONE) == VEHICLE_NONE) {
-        vehicle_spawn(x, y, (tile - TILE_ROAD_UP) * 64, spawn_random() % VEHICLE_KINDS,
-                      DRIVER_TRAFFIC);
+        vehicle_spawn(x, y, (tile - TILE_ROAD_UP) * 64, random_kind(), DRIVER_TRAFFIC);
     }
 }
 

@@ -5,7 +5,9 @@
 #include <stdint.h>
 
 #define NPC_COUNT 24
-#define NPC_LOOKS 3
+
+/* Shirt colours. Everyone else gets one of the ones in between. */
+enum { LOOK_PLAYER, LOOK_CIVILIAN, LOOK_POLICE = 4, LOOKS };
 
 typedef enum {
     NPC_FREE, /* slot not in use */
@@ -21,7 +23,7 @@ typedef struct {
     uint8_t direction; /* 0 to 3, clockwise from up */
     uint8_t timer;     /* steps left in WAIT, FLEE and DOWN */
     uint8_t stride;    /* walk cycle, 0 when standing */
-    uint8_t look;      /* 0 to NPC_LOOKS - 1 */
+    uint8_t look;      /* a LOOK */
 } npc_t;
 
 /* Fills the pavements around the start, on screen too. */

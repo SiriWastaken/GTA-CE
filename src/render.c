@@ -142,8 +142,8 @@ static void draw_people(bool down)
             continue;
         }
         const gfx_rletsprite_t *sprite =
-            down ? sprite_person_down(n->look + 1)
-                 : sprite_person(n->look + 1, n->direction * 2, walk_frame(n->stride));
+            down ? sprite_person_down(n->look)
+                 : sprite_person(n->look, n->direction * 2, walk_frame(n->stride));
         draw_centered(sprite, n->x, n->y, PERSON_SIZE);
     }
 }
@@ -154,7 +154,7 @@ static void draw_player(void)
 
     if (player->vehicle == VEHICLE_NONE) {
         uint8_t frame = player->punch ? 1 : walk_frame(player->stride);
-        draw_centered(sprite_person(0, player->heading, frame), player->x, player->y, PERSON_SIZE);
+        draw_centered(sprite_person(LOOK_PLAYER, player->heading, frame), player->x, player->y, PERSON_SIZE);
     }
 }
 
