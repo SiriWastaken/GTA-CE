@@ -22,3 +22,16 @@ Figures carry one of three labels:
 Two of the shipped examples (`hello_world` and `graphx/tilemap`) compile and link
 here. **No program has been run.** Running one needs CEmu with a ROM, or a real
 calculator.
+
+### Libraries
+
+| Library | Used for |
+|---|---|
+| `graphx` | 8bpp drawing, tilemap, sprites, double buffering |
+| `keypadc` | Reading the key matrix directly, including several keys at once |
+| `fileioc` | Reading map AppVars, writing saves |
+| `sys/timers.h`, `time.h` | 32,768 Hz frame clock |
+| `compression.h` | ZX0, ZX7 and LZ4 decompression, only if map size requires it |
+
+The first three load through LibLoad, so players need the CE libraries on the
+calculator. That is the normal arrangement for CE games.
