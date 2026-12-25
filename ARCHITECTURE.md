@@ -1,12 +1,14 @@
 # GTA-CE architecture
 
-The design was approved on 2026-12-25. Phase 1 (walking, camera, tile collision) is
-built but not yet run on a calculator. Chunks, AppVars, vehicles, NPCs, missions and
-saves are still plans.
+The design was approved on 2026-12-25. Phases 1 to 4 are built: the streamed city,
+walking, cars, people and traffic. Missions and saves (Phase 5) are still plans, and
+sections about them say so. Phase 1 has run on a calculator; Phases 2 to 4 have only
+run in an emulator.
 
 Figures carry one of three labels:
 
-- **Measured**: produced by a tool on the development machine.
+- **Measured**: produced by a tool on the development machine, or read off the
+  calculator where it says so.
 - **Documented**: stated by the toolchain, its source, or WikiTI.
 - **Estimated**: calculated here, and to be replaced by a measurement.
 
@@ -18,25 +20,20 @@ Figures carry one of three labels:
 | Compiler | ez80-clang 19.1.0, 24-bit `int` and pointers | Measured |
 | Assembler and linker | GNU binutils for Z80 (`z80-none-elf-as`, `-ld`), with LTO on by default | Measured |
 | Asset tools | `convimg` for sprites, tilesets and palettes; `convbin` for AppVars and programs | Measured |
-| Test runner | `cemu-autotester`, which replays keys and compares memory CRCs | Measured |
-| Emulator | CEmu app not installed, no calculator ROM found | Measured |
+| Emulator | CEmu's core in our own runner, `tools/emu`, without a calculator ROM | Measured |
 | Test calculator | TI-84 Plus CE-T Python Edition, OS 5.8.2, arTIfiCE and CE libraries installed | Reported by its owner |
-
-Two of the shipped examples (`hello_world` and `graphx/tilemap`) compile and link
-here. **No program has been run.** Running one needs CEmu with a ROM, or a real
-calculator.
 
 ### Libraries
 
 | Library | Used for |
 |---|---|
-| `graphx` | 8bpp drawing, tilemap, sprites, double buffering |
+| `graphx` | Sprites, text and double buffering |
 | `keypadc` | Reading the key matrix directly, including several keys at once |
-| `fileioc` | Reading map AppVars, writing saves |
+| `fileioc` | Planned, for writing saves |
 | `sys/timers.h`, `time.h` | 32,768 Hz frame clock |
 | `compression.h` | ZX0, ZX7 and LZ4 decompression, only if map size requires it |
 
-The first three load through LibLoad, so players need the CE libraries on the
+`graphx` and `keypadc` load through LibLoad, so players need the CE libraries on the
 calculator. That is the normal arrangement for CE games.
 
 ### Build and debugging
@@ -48,7 +45,7 @@ calculator. That is the normal arrangement for CE games.
 - macOS ships GNU Make 3.81, which can miss edits made within the same second as
   the last build. A clean build avoids this too.
 - The linker prints `.note.GNU-stack` warnings for the toolchain's own files.
-  They also appear for the unmodified examples.
+  They also appear for the toolchain's own examples.
 
 ## 2. Hardware facts that shape the design
 
