@@ -18,11 +18,17 @@ enum {
     TILE_CROSSING_H,
     TILE_SAND,
     TILE_PARKING,
+    TILE_SPRAY_SHOP, /* three kinds of shop that you drive onto */
+    TILE_BOMB_SHOP,
+    TILE_SELL_SHOP,
+    TILE_PHONE,
     TILE_WATER, /* this and everything after it is solid */
     TILE_TREE,
     TILE_FENCE,
     TILE_ROOF, /* three 3x3 roofs, then one vent for each */
-    TILE_COUNT = TILE_ROOF + 30
+    TILE_HOSPITAL_SIGN = TILE_ROOF + 30,
+    TILE_POLICE_SIGN,
+    TILE_COUNT
 };
 
 static inline bool tile_solid(uint8_t tile)

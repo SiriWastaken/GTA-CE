@@ -6,7 +6,7 @@
 #define DISTRICTS 4
 #define DISTRICT_CHUNKS 8 /* per side */
 #define HEADER_BYTES 6    /* written by tools/make_city.py */
-#define FORMAT_VERSION 1
+#define FORMAT_VERSION 2
 
 static const uint8_t *districts[DISTRICTS];
 
