@@ -16,3 +16,12 @@ toolchain v15.0. It declared the pools below and linked `graphx`, `keypadc` and
 
 The BSS bounds and load address come from the toolchain makefile. RAM totals 256 KB
 excluding VRAM, but the game cannot use all of it.
+
+## What is not available
+
+- **User memory is shared.** Programs and lists the player keeps in RAM reduce it,
+  so its free size is only known at run time (`os_MemChk`). No required pool may
+  depend on it.
+- **VRAM is full.** Two buffers use every byte.
+- **LCD cursor memory is not spare.** `graphx` runs its fast screen-fill code there.
+- **The heap is what BSS leaves over.** We do not plan to use it.
