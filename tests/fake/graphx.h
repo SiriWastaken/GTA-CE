@@ -6,14 +6,8 @@
 #define GFX_LCD_HEIGHT 240
 
 typedef struct { uint8_t width, height, data[]; } gfx_sprite_t;
-typedef struct {
-    uint8_t *map;
-    gfx_sprite_t **tiles;
-    uint8_t tile_height, tile_width, draw_height, draw_width;
-    uint8_t type_width, type_height, height, width, y_loc;
-    unsigned x_loc;
-} gfx_tilemap_t;
-enum { gfx_tile_16_pixel = 4 };
+extern uint8_t screen[GFX_LCD_HEIGHT][GFX_LCD_WIDTH];
+#define gfx_vbuffer screen
 
 #define gfx_Begin()
 #define gfx_End()
@@ -31,5 +25,4 @@ enum { gfx_tile_16_pixel = 4 };
 #define gfx_PrintUInt(n, length) ((void)(n))
 #define gfx_FillRectangle_NoClip(x, y, w, h)
 
-void gfx_Tilemap(const gfx_tilemap_t *map, unsigned x, unsigned y);
 void gfx_TransparentSprite(const gfx_sprite_t *sprite, int x, int y);
