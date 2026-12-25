@@ -46,3 +46,14 @@ calculator. That is the normal arrangement for CE games.
   the last build. A clean build avoids this too.
 - The linker prints `.note.GNU-stack` warnings for the toolchain's own files.
   They also appear for the unmodified examples.
+
+## 2. Hardware facts that shape the design
+
+| Fact | Consequence | Label |
+|---|---|---|
+| eZ80 at 48 MHz, no data cache for RAM | Memory traffic sets the frame rate | Documented |
+| RAM read costs 4 cycles, write costs 2 | Copying pixels is the main expense | Documented |
+| No floating-point hardware | Fixed-point arithmetic throughout | Documented |
+| 320×240 LCD, 8bpp palette mode, 153,600 bytes of VRAM | Exactly two 8bpp buffers | Documented |
+| Archive is memory-mapped and readable by pointer | Map data can be read in place | Documented |
+| Programs cannot write flash directly | Saves go through the OS | Documented |
