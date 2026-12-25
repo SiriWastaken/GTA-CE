@@ -52,10 +52,46 @@ static void test_every_chunk(void)
     }
 }
 
+static void test_load_counts(void)
+{
+    int middle = 8 * CHUNK_UNITS;
+
+    world_init();
+    assert(world_center(middle, middle) == 9);
+    assert(world_center(middle + 1000, middle) == 0);
+    assert(world_center(middle - 1, middle) == 3);
+    assert(world_center(middle, middle) == 0);          /* stepping back is free */
+    assert(world_center(middle + CHUNK_UNITS, middle + CHUNK_UNITS) == 5);
+    assert(world_tile_at(100, 100) == TILE_WATER);      /* far away, not loaded */
+    assert(world_tile_at(-1, 2048) == TILE_WATER);
+    assert(world_tile_at(4096, 2048) == TILE_WATER);
+
+    /* The corner is the one place where a zeroed table would look loaded. */
+    world_init();
+    assert(world_center(0, 0) == 4);
+    world_init();
+    assert(world_center(15 * CHUNK_UNITS, 15 * CHUNK_UNITS) == 4);
+}
+
+static void test_copy_row(void)
+{
+    uint8_t row[21];
+
+    world_center(8 * CHUNK_UNITS, 8 * CHUNK_UNITS);
+    for (int tx = 112; tx <= 144 - 1 + 16 - 21; tx++) {
+        world_copy_row(tx, 130, 21, row);
+        for (int i = 0; i < 21; i++) {
+            assert(row[i] == file_tile(tx + i, 130));
+        }
+    }
+}
+
 int main(void)
 {
     test_bad_files();
     test_every_chunk();
+    test_load_counts();
+    test_copy_row();
     puts("world ok");
     return 0;
 }
