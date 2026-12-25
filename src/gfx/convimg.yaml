@@ -1,0 +1,32 @@
+palettes:
+  - name: palette
+    fixed-entries:
+      - color: {index: 0, r: 255, g: 0, b: 255}
+      - color: {index: 1, r: 0, g: 0, b: 0}
+      - color: {index: 2, r: 255, g: 255, b: 255}
+    images: automatic
+
+converts:
+  - name: tileset
+    palette: palette
+    tilesets:
+      tile-width: 16
+      tile-height: 16
+      images:
+        - tileset.png
+  - name: player
+    palette: palette
+    tilesets:
+      tile-width: 16
+      tile-height: 16
+      images:
+        - player.png
+
+outputs:
+  - type: c
+    include-file: gfx.h
+    palettes:
+      - palette
+    converts:
+      - tileset
+      - player
