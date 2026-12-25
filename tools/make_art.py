@@ -130,3 +130,32 @@ tiles = [
     over(roofs[1][4], vent),
 ]
 save_sheet("tileset.png", tiles, 8)
+
+
+def person(heading, frame):
+    """A walker seen from above. Heading 0 is up and each step is 45 degrees
+    clockwise. Frame 0 stands, 1 and 2 are the two halves of a stride."""
+    angle = math.radians(heading * 45)
+    stride = (0, 2.5, -2.5)[frame]
+
+    def color(px, py):
+        dx, dy = px - 7.5, py - 7.5
+        x = dx * math.cos(angle) + dy * math.sin(angle)
+        y = -dx * math.sin(angle) + dy * math.cos(angle)
+        if math.hypot(x, y) < 2.8:
+            return (90, 57, 33) if y > -1.4 else (222, 165, 123)
+        body = math.hypot(x / 5.4, y / 2.8)
+        if body < 1:
+            return (198, 57, 49)
+        side = 1 if x > 0 else -1
+        if math.hypot(x - side * 4.8, y - side * stride) < 1.6:
+            return (222, 165, 123)
+        if abs(x - side * 2) < 1.4 and abs(y + side * stride) < 3.4 and frame:
+            return (49, 57, 90)
+        if body < 1.25:
+            return (90, 24, 24)
+        return CLEAR
+    return tile(color)
+
+
+save_sheet("player.png", [person(h, f) for h in range(8) for f in range(3)], 3)
