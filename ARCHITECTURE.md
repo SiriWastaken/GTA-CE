@@ -90,8 +90,8 @@ main ── input
 | `render` | Camera, tiles, sprites, HUD | `graphx`, read-only game and world state |
 | `save` | Writes and restores persistent state | `storage` |
 
-Only `render` includes `graphx.h`. Simulation code can then be compiled and tested
-on the host with ordinary clang.
+Only `render` includes `graphx.h`. Simulation logic can then be compiled and
+tested on the host through a small header that supplies the 24-bit type names.
 
 ### 3.2 Ownership and state
 
@@ -367,10 +367,13 @@ Missions start as constant C tables. MiniJVM-CE stays a separate project.
 
 | Level | Covers | Needs |
 |---|---|---|
-| Host tests | Chunk slots, tile lookup, collision, fixed-point limits | clang, available now |
+| Host tests | Logic of chunk slots, tile lookup and collision | clang, available now |
 | Build check | Program image and BSS size against the budget | Toolchain, available now |
+| Compile-time asserts | Struct sizes and 24-bit ranges, target build only | Toolchain, available now |
 | Emulator | Scripted keys and screen CRCs with `cemu-autotester` | A ROM |
 | Calculator | Real speed, both flash types, long sessions | Hardware |
+
+Desktop `int` is 32 bits, so a host test cannot reveal a 24-bit overflow.
 
 A feature is called working only after it has run in the emulator or on a
 calculator. Frame-rate claims need a real calculator.
