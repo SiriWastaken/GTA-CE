@@ -64,3 +64,15 @@ LibLoad copies library code into user memory after the program, not into BSS. Th
 14,076 bytes include loader metadata, so the real cost should be slightly lower.
 Players would need roughly 64 KB of free RAM. The probe itself was 993 bytes before
 libraries, which shows only that the baseline is small.
+
+## Archive
+
+| Item | Estimate |
+|---|---|
+| Program | Up to 48 KB |
+| Map, four AppVars | About 74 KB raw |
+| Tiles, sprites, palettes | About 100 KB |
+| Saves, two copies | Under 5 KB |
+| **Total** | **About 230 KB** |
+
+The archive is plentiful compared with RAM. That is why map compression can wait.
