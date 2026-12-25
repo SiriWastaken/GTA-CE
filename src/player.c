@@ -50,3 +50,10 @@ void player_step(int dx, int dy)
         player.y = y;
     }
 }
+
+uint8_t player_frame(void)
+{
+    static const uint8_t frames[4] = { 1, 0, 2, 0 };
+
+    return player.stride ? frames[player.stride / 4 % 4] : 0;
+}
