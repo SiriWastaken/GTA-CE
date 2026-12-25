@@ -35,3 +35,41 @@ bool npc_near(int x, int y, uint8_t range)
     }
     return false;
 }
+
+static void flee(npc_t *n, int x, int y)
+{
+    int dx = n->x - x, dy = n->y - y;
+
+    n->state = NPC_FLEE;
+    n->timer = FLEE_STEPS;
+    if (abs(dx) > abs(dy)) {
+        n->direction = dx > 0 ? 1 : 3;
+    } else {
+        n->direction = dy > 0 ? 2 : 0;
+    }
+}
+
+void npc_scare(int x, int y, uint8_t range)
+{
+    for (uint8_t i = 0; i < NPC_COUNT; i++) {
+        npc_t *n = &npcs[i];
+        if ((n->state == NPC_WALK || n->state == NPC_WAIT) && within(n, x, y, range)) {
+            flee(n, x, y);
+        }
+    }
+}
+
+uint8_t npc_knock(int x, int y, uint8_t range)
+{
+    uint8_t hit = 0;
+
+    for (uint8_t i = 0; i < NPC_COUNT; i++) {
+        npc_t *n = &npcs[i];
+        if (n->state != NPC_FREE && n->state != NPC_DOWN && within(n, x, y, range)) {
+            n->state = NPC_DOWN;
+            n->timer = DOWN_STEPS;
+            hit++;
+        }
+    }
+    return hit;
+}
