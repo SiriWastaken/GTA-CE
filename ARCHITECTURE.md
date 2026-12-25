@@ -133,3 +133,18 @@ numbers. Tile 255 is reserved because `graphx` treats it as blank.
 16×16-tile chunks are small enough to load in one step and large enough that a
 224-pixel-high view never spans more than two vertically. Smaller 8×8 chunks would
 need more loads and headers. 32×32 chunks would need about four times the RAM.
+
+### 3.5 Chunk streaming
+
+The brief suggests LRU eviction. **This design does not use it.** The player moves
+continuously, so the chunks needed are always a square around them, and a chunk's
+coordinates can choose its slot directly:
+
+```text
+slot = (cy & 3) << 2 | (cx & 3)        16 slots × 256 bytes = 4,096 bytes
+```
+
+Any four consecutive values of `cx` have different `cx & 3`, and the same holds
+for `cy`. The 3×3 square around the player therefore never maps two chunks to one
+slot. Lookup is a mask and a tag comparison, with no search, timestamps or list.
+LRU would need all of those to reach the same result.
