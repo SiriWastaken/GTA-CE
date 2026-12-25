@@ -226,37 +226,30 @@ erased, and it complicates double buffering.
 
 A single buffer would free 76,800 bytes but show tearing and flicker.
 
-`gfx_Tilemap` needs one contiguous map, and the chunk pool is not one. `render`
-copies the visible tile numbers into a small view map, only when the camera crosses
-a tile boundary or a visible tile changes. The library draws exactly
-`draw_width` × `draw_height` tiles; the C comment in its source suggests one more
-of each, but the assembly and the shipped library do not. A partly scrolled view
-therefore needs 21×15, and an aligned one 20×14. The view map is 22×16, which
-leaves one spare in each direction.
+`gfx_Tilemap` took 25.3 ms per frame on the calculator. Its tiles are drawn with
+`LDIR`, which spends most of its time on instruction fetches. `src/tile_row.S` instead
+draws one row of pixels across all visible tiles with unrolled 24-bit loads and pushes,
+and takes about 15 ms. It borrows the stack pointer, which is safe because interrupts
+stay off for the whole program. The C version is in the host test, which compares the
+two in meaning: no gaps at any camera position.
 
-A custom assembly tile loop is a Phase 6 option, only if profiling calls for it.
+`render` keeps the visible tile numbers in a 21×15 view map, filled only when the camera
+crosses a tile boundary.
 
 ### 3.10 Frame budget
 
-Target: 30 frames per second, or 1,600,000 cycles. Minimum acceptable: 20.
+Target: 30 frames per second, or 33.3 ms. Minimum acceptable: 20.
 
-Filling 320×224 pixels, assuming 1 cycle plus one read and one write per byte:
+| Work | Phase 1, calculator | Phase 1, emulator | Now, emulator |
+|---|---|---|---|
+| Tiles | 25.3 ms | 25.4 ms | about 15 ms |
+| All drawing | 26.4 ms | 26.4 ms | 18 to 21 ms |
+| Simulation | not shown | not shown | 2 to 6 ms |
+| Frames per second | 30 | 30 | 29 to 30 |
 
-| Pixels come from | Cycles | Time |
-|---|---|---|
-| RAM | 501,760 | 10.5 ms |
-| Parallel flash | 860,160 | 17.9 ms |
-| Serial flash, every read a cache hit | 358,400 to 430,080 | 7.5 to 9.0 ms |
-
-These are **estimated lower bounds**. They leave out per-tile overhead, sprites,
-clipping and LCD memory contention. Phase 1 must measure the real figure.
-
-| Work | Planned share of a 30 fps frame |
-|---|---|
-| Tiles | 45% |
-| Sprites and HUD | 20% |
-| Simulation | 20% |
-| Reserve | 15% |
+All **measured**. The Phase 1 columns agree, which is why we trust the emulator for
+speed. The last column still has to be confirmed on the calculator. The 30 fps is a
+limit set by the simulation clock, so about 6 to 13 ms per frame is spare.
 
 ### 3.11 Main loop
 
