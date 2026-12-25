@@ -80,7 +80,6 @@ npc_hits_t npc_hit(int x, int y, uint8_t range, bool kill)
         } else {
             hits.people++;
         }
-        hits.special |= n->special;
     }
     return hits;
 }

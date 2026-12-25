@@ -245,14 +245,20 @@ static void place_target(void)
 
 static bool car_gone(void)
 {
+    if (car == VEHICLE_NONE) {
+        return false;
+    }
     const vehicle_t *v = vehicle_get(car);
-    return car != VEHICLE_NONE && (v->driver == DRIVER_FREE || !v->special);
+    return v->driver == DRIVER_FREE || !v->special; /* maybe somebody else's by now */
 }
 
 static bool person_gone(void)
 {
+    if (person == NONE) {
+        return false;
+    }
     const npc_t *n = npc_get(person);
-    return person != NONE && (n->state == NPC_FREE || n->state == NPC_DEAD || !n->special);
+    return n->state == NPC_FREE || n->state == NPC_DEAD || !n->special;
 }
 
 static bool step_finished(void)
@@ -301,10 +307,29 @@ void mission_step(void)
     }
 }
 
+/* The closest phone that still has a job. */
+static bool nearest_phone(int *x, int *y)
+{
+    const player_t *player = player_get();
+    int best = WORLD_PIXELS * 2;
+
+    for (uint8_t i = 0; i < MISSION_COUNT; i++) {
+        int phone_x = TILE_CENTER(places[FIRST_PHONE + i].x);
+        int phone_y = TILE_CENTER(places[FIRST_PHONE + i].y);
+        int distance = (abs(phone_x - player->x) + abs(phone_y - player->y)) / UNITS_PER_PIXEL;
+        if (!(done & 1u << i) && distance < best) {
+            best = distance;
+            *x = phone_x;
+            *y = phone_y;
+        }
+    }
+    return best < WORLD_PIXELS * 2;
+}
+
 bool mission_goal(int *x, int *y)
 {
     if (current == NONE) {
-        return false;
+        return nearest_phone(x, y);
     }
     switch (step->task) {
         case GO:

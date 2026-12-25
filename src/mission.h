@@ -25,7 +25,8 @@ bool mission_start_frenzy(void);
 /* True while a mission or frenzy is running. */
 bool mission_running(void);
 
-/* Where the player has to go now. False if nowhere in particular. */
+/* Where the player has to go now, or the nearest phone with a job when no mission
+ * is running. False if nowhere in particular. */
 bool mission_goal(int *x, int *y);
 
 /* Seconds left, or 0 if there is no time limit. */

@@ -32,7 +32,6 @@ typedef struct {
 
 typedef struct {
     uint8_t people, police;
-    bool special; /* one of them belonged to a mission */
 } npc_hits_t;
 
 /* Fills the pavements around the start, on screen too. */
