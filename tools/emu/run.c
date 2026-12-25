@@ -210,3 +210,66 @@ void rom_call(void)
         fail("no imitation of ROM routine", REG.PC);
     }
 }
+
+/* Reads a .8xp or .8xv. Returns the data, starting with its size bytes. */
+static uint8_t *read_file(const char *path, char name[9], uint8_t *type, int *size)
+{
+    static uint8_t bytes[70000];
+    FILE *file = fopen(path, "rb");
+    if (!file || fread(bytes, 1, sizeof bytes, file) < 72) {
+        fprintf(stderr, "cannot read %s\n", path);
+        exit(2);
+    }
+    fclose(file);
+    *size = bytes[57] | bytes[58] << 8;
+    *type = bytes[59];
+    memcpy(name, bytes + 60, 8);
+    name[8] = 0;
+    return bytes + 57 + bytes[55] + 2;
+}
+
+static void archive(const char *path)
+{
+    int size;
+    uint8_t *data = read_file(path, vars[var_count].name, &vars[var_count].type, &size);
+    int name_size = strlen(vars[var_count].name);
+
+    /* Variables never cross a 64 KB flash sector. */
+    if ((flash_next & 0xFFFF) + size + 20 > 0x10000) {
+        flash_next = (flash_next + 0xFFFF) & ~0xFFFF;
+    }
+    uint8_t *flash = mem.flash.block + flash_next;
+    flash[9] = name_size;
+    memcpy(flash + 10, vars[var_count].name, name_size);
+    memcpy(flash + 10 + name_size, data, size);
+    vars[var_count++].address = flash_next;
+    flash_next += 10 + name_size + size;
+}
+
+static void power_on(void)
+{
+    asic_init();
+    mem.flash.size = 0x400000;
+    mem.flash.block = malloc(mem.flash.size);
+    memset(mem.flash.block, 0xFF, mem.flash.size);
+    memset(mem.flash.block, 0xC9, 0x40000);            /* RET */
+    memcpy(mem.flash.block + 0x15C, "\xFD\xE9", 2);    /* JP (IY) */
+    memcpy(mem.flash.block + EXIT_ADDRESS, "\0\x18\xFE", 3); /* loop forever */
+    set_device_type(TI84PCE);
+    asic_reset();
+    emu_set_run_rate(1000);
+
+    /* What the boot code and OS would have set up */
+    static const struct { uint32_t address; uint8_t size; uint32_t value; } setup[] = {
+        { 0xE00000, 1, 1 }, { 0xE00002, 1, 6 }, { 0xE00005, 1, 4 },
+        { 0xE30000, 4, 0x1F0A0338 }, { 0xE30004, 4, 0x0402093F }, { 0xE30008, 4, 0x00EF7802 },
+        { 0xE30010, 4, 0xD40000 }, { 0xE30018, 4, 0x92D },
+        { 0xF50000, 4, 0x0F000F00 }, { 0xF50004, 4, 0xFF0808 },
+    };
+    port_poke_byte(1, 3); /* 48 MHz */
+    for (size_t i = 0; i < sizeof setup / sizeof *setup; i++) {
+        for (int byte = 0; byte < setup[i].size; byte++) {
+            mem_poke_byte(setup[i].address + byte, setup[i].value >> 8 * byte);
+        }
+    }
+}
