@@ -129,7 +129,7 @@ tiles = [
     over(roofs[0][4], vent),
     over(roofs[1][4], vent),
 ]
-save_sheet("tileset.png", tiles, 8)
+save_sheet("tileset.png", tiles, 1)
 
 
 def person(heading, frame):
