@@ -4,6 +4,16 @@ palettes:
       - color: {index: 0, r: 255, g: 0, b: 255}
       - color: {index: 1, r: 0, g: 0, b: 0}
       - color: {index: 2, r: 255, g: 255, b: 255}
+      # Car paint, then a set of the same three shades for each other colour
+      - color: {index: 3, r: 33, g: 57, b: 123}
+      - color: {index: 4, r: 49, g: 82, b: 181}
+      - color: {index: 5, r: 90, g: 123, b: 214}
+      - color: {index: 6, r: 132, g: 16, b: 24}
+      - color: {index: 7, r: 206, g: 33, b: 41}
+      - color: {index: 8, r: 239, g: 99, b: 90}
+      - color: {index: 9, r: 173, g: 123, b: 16}
+      - color: {index: 10, r: 239, g: 189, b: 41}
+      - color: {index: 11, r: 255, g: 222, b: 115}
     images: automatic
 
 converts:
@@ -13,13 +23,23 @@ converts:
     width-and-height: false
     images:
       - tileset.png
+  # rlet skips see-through pixels, so it is smaller and draws faster.
   - name: player
     palette: palette
+    style: rlet
     tilesets:
       tile-width: 16
       tile-height: 16
       images:
         - player.png
+  - name: car
+    palette: palette
+    style: rlet
+    tilesets:
+      tile-width: 26
+      tile-height: 26
+      images:
+        - car.png
 
 outputs:
   - type: c
@@ -29,3 +49,4 @@ outputs:
     converts:
       - tiles
       - player
+      - car
