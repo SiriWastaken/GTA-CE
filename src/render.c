@@ -52,3 +52,12 @@ static int camera_axis(int player, int view, int map)
     }
     return start > map - view ? map - view : start;
 }
+
+static void draw_tiles(int camera_x, int camera_y)
+{
+    /* graphx draws exactly this many tiles. A part-scrolled view shows one more,
+     * and an aligned one must not, or it would read past the end of the map. */
+    tilemap.draw_width = VIEW_WIDTH / TILE_SIZE + (camera_x % TILE_SIZE != 0);
+    tilemap.draw_height = VIEW_HEIGHT / TILE_SIZE + (camera_y % TILE_SIZE != 0);
+    gfx_Tilemap(&tilemap, camera_x, camera_y);
+}
