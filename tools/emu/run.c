@@ -114,3 +114,99 @@ static void fill(uint32_t to, uint8_t value, uint32_t size)
     for (uint32_t i = 0; i < size; i++) mem_poke_byte(to + i, value);
     cpu.cycles += 60 + size * 7;
 }
+
+/* Called whenever the CPU is about to run an address in the ROM area. Every byte
+ * there is a RET, so doing the work here is all that is needed. The cycle counts
+ * are rough. */
+void rom_call(void)
+{
+    char name[9];
+    int found;
+
+    switch (REG.PC) {
+    case EXIT_ADDRESS:
+        state = ENDED;
+        cpu_set_signal(CPU_SIGNAL_EXIT);
+        break;
+    case EXIT_ADDRESS + 1: case EXIT_ADDRESS + 2:
+        break;
+
+    /* C library and compiler helpers */
+    case 0xA0: { /* memcmp */
+        int difference = 0;
+        for (uint32_t i = 0; i < argument(2) && !difference; i++) {
+            difference = mem_peek_byte(argument(0) + i) - mem_peek_byte(argument(1) + i);
+        }
+        REG.HL = difference & 0xFFFFFF;
+        break;
+    }
+    case 0xA4: case 0xA8: copy(argument(0), argument(1), argument(2)); REG.HL = argument(0); break;
+    case 0xAC: fill(argument(0), argument(1), argument(2)); REG.HL = argument(0); break;
+    case 0xB0: fill(argument(0), 0, argument(1)); REG.HL = argument(0); break;
+    case 0x12C: { /* _frameset: opens a stack frame of -HL bytes */
+        uint32_t back = read24(REG.SPL);
+        write24(REG.SPL, REG.IX);
+        REG.IX = REG.SPL;
+        REG.SPL = (REG.SPL + REG.HL - 3) & 0xFFFFFF;
+        write24(REG.SPL, back);
+        cpu.cycles += 60;
+        break;
+    }
+    case 0x140: REG.HL = (REG.HL & 0xFFFFFF) / (REG.BC & 0xFFFFFF); cpu.cycles += 700; break;
+    case 0x144: {
+        uint32_t a = REG.HL & 0xFFFFFF, b = REG.BC & 0xFFFFFF;
+        REG.DE = a / b;
+        REG.HL = a % b;
+        cpu.cycles += 700;
+        break;
+    }
+    case 0x15C: case 0x15D: break; /* _indcall, a real JP (IY) in ROM */
+    case 0x168: REG.HL |= REG.BC; break;
+    case 0x374: fill(0xD40000, 0xFF, 153600); break;
+
+    /* Finding variables */
+    case 0x20320: copy(OP1, REG.HL, 9); REG.HL += 9; break;                 /* Mov9ToOP1 */
+    case 0x20304: copy(REG.DE, REG.HL, 8); REG.HL += 8; REG.DE += 8; break; /* Mov8b */
+    case 0x20614: case 0x20628:                                             /* push OP1 */
+        for (int i = 0; i < 11; i++) op_stack[op_depth][i] = mem_peek_byte(OP1 + i);
+        op_depth++;
+        break;
+    case 0x205DC: case 0x205C4:                                             /* pop OP1 */
+        op_depth--;
+        for (int i = 0; i < 11; i++) mem_poke_byte(OP1 + i, op_stack[op_depth][i]);
+        break;
+    case 0x2050C: /* ChkFindSym */
+        read_name(OP1 + 1, name);
+        found = find_var(name, mem_peek_byte(OP1));
+        REG.flags.C = found < 0;
+        if (found >= 0) REG.DE = vars[found].address;
+        break;
+    case 0x21F98: REG.flags.Z = REG.DE >= 0xD00000; break; /* ChkInRam */
+    case 0x22180: /* os_GetAppVarData */
+        read_name(argument(0), name);
+        found = find_var(name, APPVAR);
+        REG.HL = found < 0 ? 0 : vars[found].address + 10 + strlen(name);
+        break;
+    case 0x21D9C: REG.DE = read24(REG.HL) & 0xFFFF; REG.HL += 2; break;
+    case 0x210DC: fill(REG.HL, 0, REG.BC); break;
+    case 0x2051C: REG.flags.C = 0; REG.DE = REG.HL; break; /* EnoughMem */
+    case 0x20514: break; /* InsertMem: nothing sits after the program here */
+
+    /* Home screen */
+    case 0x207C0: case 0x21D2C: {
+        uint32_t text = REG.PC == 0x207C0 ? REG.HL : argument(0);
+        printf("on screen: ");
+        for (int c; (c = mem_peek_byte(text++));) putchar(c);
+        putchar('\n');
+        REG.HL = REG.PC == 0x207C0 ? text : 1;
+        break;
+    }
+    case 0x20D8C: case 0x21D38: REG.A = 5; REG.HL = 5; break; /* wait for a key */
+    case 0x4F0: case 0x4F4: case 0x20808: case 0x2080C: case 0x20814: case 0x20828:
+    case 0x207F0: case 0x20848: case 0x21A3C:
+        break; /* clearing and status bar */
+
+    default:
+        fail("no imitation of ROM routine", REG.PC);
+    }
+}
