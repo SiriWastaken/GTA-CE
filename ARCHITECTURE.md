@@ -317,3 +317,29 @@ void           render_shutdown(void);
 | `render` | 37,696 bytes | Pixel copying |
 
 [MEMORY.md](MEMORY.md) breaks these down.
+
+## 4. Proposed project structure
+
+Directories are created when their first real file arrives.
+
+```text
+GTA-CE/
+├── makefile
+├── README.md  ARCHITECTURE.md  MEMORY.md
+├── src/
+│   ├── main.c
+│   ├── config.h          pool sizes and world constants
+│   ├── input.c/.h
+│   ├── storage.c/.h      Phase 2
+│   ├── world.c/.h
+│   ├── player.c/.h
+│   ├── vehicle.c/.h      Phase 3
+│   ├── npc.c/.h          Phase 4
+│   ├── mission.c/.h      Phase 5
+│   ├── save.c/.h         Phase 5
+│   ├── render.c/.h
+│   └── gfx/              convimg.yaml and source PNGs
+├── assets/maps/          editable map sources
+├── tests/                host tests for world and game logic
+└── tools/                environment check, map converter
+```
