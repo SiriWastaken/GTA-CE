@@ -173,3 +173,71 @@ static void step(npc_t *n)
             break;
     }
 }
+
+static npc_t *add(int x, int y)
+{
+    for (uint8_t i = 0; i < NPC_COUNT; i++) {
+        if (npcs[i].state == NPC_FREE) {
+            npcs[i] = (npc_t){
+                .x = x, .y = y, .state = NPC_WALK,
+                .direction = spawn_random() & 3, .look = spawn_random() % NPC_LOOKS,
+            };
+            return &npcs[i];
+        }
+    }
+    return NULL;
+}
+
+static void try_spawn(void)
+{
+    int x, y;
+    if (spawn_pick(&x, &y) &&
+        world_tile_at(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL) == TILE_PAVEMENT) {
+        add(x, y);
+    }
+}
+
+void npc_eject(int x, int y)
+{
+    /* Walking works from tile centres. */
+    x = x / TILE_UNITS * TILE_UNITS + TILE_UNITS / 2;
+    y = y / TILE_UNITS * TILE_UNITS + TILE_UNITS / 2;
+    if (!tile_solid(world_tile_at(x / UNITS_PER_PIXEL, y / UNITS_PER_PIXEL))) {
+        npc_t *n = add(x, y);
+        if (n) {
+            n->state = NPC_FLEE;
+            n->timer = FLEE_STEPS;
+        }
+    }
+}
+
+void npc_init(void)
+{
+    memset(npcs, 0, sizeof npcs);
+    spawn_allow_on_screen(true);
+    for (uint8_t i = 0; i < 100; i++) {
+        try_spawn();
+    }
+    spawn_allow_on_screen(false);
+}
+
+void npc_step(void)
+{
+    turn++;
+    for (uint8_t i = 0; i < NPC_COUNT; i++) {
+        npc_t *n = &npcs[i];
+        if (n->state == NPC_FREE) {
+            continue;
+        }
+        /* People out of sight take turns, a quarter of them each step. */
+        if (((i ^ turn) & 3) && !spawn_on_screen(n->x, n->y)) {
+            continue;
+        }
+        if (spawn_too_far(n->x, n->y)) {
+            n->state = NPC_FREE;
+            continue;
+        }
+        step(n);
+    }
+    try_spawn();
+}
