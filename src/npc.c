@@ -180,7 +180,8 @@ static bool choose_direction(npc_t *n)
 
 static void walk(npc_t *n)
 {
-    bool centered = n->x % TILE_UNITS == TILE_UNITS / 2 && n->y % TILE_UNITS == TILE_UNITS / 2;
+    bool centered = (n->x & (TILE_UNITS - 1)) == TILE_UNITS / 2 &&
+                    (n->y & (TILE_UNITS - 1)) == TILE_UNITS / 2;
 
     if (centered) {
         if (!choose_direction(n) || (n->state == NPC_WALK && spawn_random() < 4)) {

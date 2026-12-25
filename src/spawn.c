@@ -67,13 +67,19 @@ bool spawn_pick(int *x, int *y)
     return true;
 }
 
+/* One unsigned test per axis is faster than two. */
+static inline bool within(int x, int y, int limit_x, int limit_y)
+{
+    return (unsigned)(x - center_x + limit_x) < (unsigned)limit_x * 2 &&
+           (unsigned)(y - center_y + limit_y) < (unsigned)limit_y * 2;
+}
+
 bool spawn_too_far(int x, int y)
 {
-    return abs(x - center_x) > TOO_FAR || abs(y - center_y) > TOO_FAR;
+    return !within(x, y, TOO_FAR, TOO_FAR);
 }
 
 bool spawn_on_screen(int x, int y)
 {
-    return abs(x - center_x) < SEEN_X * TILE_UNITS &&
-           abs(y - center_y) < SEEN_Y * TILE_UNITS;
+    return within(x, y, SEEN_X * TILE_UNITS, SEEN_Y * TILE_UNITS);
 }

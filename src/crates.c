@@ -95,7 +95,7 @@ void crates_step(void)
             continue;
         }
         const crate_place_t *place = &crate_places[i];
-        if (abs(place->x - tile_x) < 2 && abs(place->y - tile_y) < 2 &&
+        if ((uint8_t)(place->x - tile_x + 1) < 3 && (uint8_t)(place->y - tile_y + 1) < 3 &&
             abs(TILE_CENTER(place->x) - player->x) < RANGE * UNITS_PER_PIXEL &&
             abs(TILE_CENTER(place->y) - player->y) < RANGE * UNITS_PER_PIXEL && take(place->kind)) {
             away[i] = RETURN;
