@@ -10,7 +10,9 @@
 #define WORLD_CHUNKS 16
 #define WORLD_PIXELS (WORLD_CHUNKS * CHUNK_TILES * TILE_SIZE)
 
+#define TILE_UNITS (TILE_SIZE * UNITS_PER_PIXEL)
+
 /* Position of the centre of a tile */
-#define TILE_CENTER(tile) (((tile) * TILE_SIZE + TILE_SIZE / 2) * UNITS_PER_PIXEL)
+#define TILE_CENTER(tile) ((tile) * TILE_UNITS + TILE_UNITS / 2)
 
 #endif
