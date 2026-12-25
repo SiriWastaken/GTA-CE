@@ -115,3 +115,21 @@ World positions are signed 24-bit integers in 1/256 pixel.
 - 24 bits is the CPU's native width; 16-bit and 32-bit values are slower.
 - Multiplying two such values overflows. Only small factors, such as a speed and a
   sine table entry, may be multiplied, and the code must state their range.
+
+### 3.4 World format
+
+| Item | Value |
+|---|---|
+| Tile | 16×16 pixels, one byte |
+| Chunk | 16×16 tiles, 256 bytes, 256×256 pixels |
+| First full world | 16×16 chunks, 65,536 bytes of tiles |
+| Chunk ID | One byte, `cy << 4 \| cx` |
+
+Collision and surface type come from a 256-byte table indexed by tile number, with
+flags such as solid, road and water. This keeps a chunk at one byte per tile. The
+trade-off is that a solid and a walkable version of the same picture need two tile
+numbers. Tile 255 is reserved because `graphx` treats it as blank.
+
+16×16-tile chunks are small enough to load in one step and large enough that a
+224-pixel-high view never spans more than two vertically. Smaller 8×8 chunks would
+need more loads and headers. 32×32 chunks would need about four times the RAM.
