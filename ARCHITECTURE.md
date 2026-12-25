@@ -278,8 +278,10 @@ save cannot destroy the only copy. It happens at chosen points such as a safe ho
 or on exit, never during play.
 
 Archiving can make the OS ask to garbage-collect, which needs the normal 16-bit
-screen mode and moves variables. `ti_SetGCBehavior` will call `gfx_End` before and
-`gfx_Begin` after, then `storage` looks up every AppVar pointer again.
+screen mode and moves variables. `main` registers callbacks with
+`ti_SetGCBehavior`: `render_shutdown` runs before, and `render_init` after. The
+latter must also restore the palette, draw buffer and HUD. `storage` then looks up
+every AppVar pointer again.
 
 ### 3.14 Proposed interfaces
 
